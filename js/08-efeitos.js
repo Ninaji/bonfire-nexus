@@ -35,7 +35,7 @@ void main(){ float a=(uT-cC.w)/cF.w; vA=a; vU=uv; vC=cK.rgb; vM=cP.w; vS=fract(c
 const CF = `varying vec2 vU; varying vec3 vC; varying float vA,vM,vS; varying vec4 vX; ${R_}
 void main(){ float v=clamp(vM<.5?vU.y:1.-abs(vU.y-.5)*2.,0.,1.),h=min(1.12,vA*(vM<.5?3.1:4.4)),fr=smoothstep(h,h-.05,vU.x),ca=smoothstep(h-1.25,h-.05,vU.x); float n=ruido(vec3(vU.x*7.-vA*2.,v*13.,vS*40.))*.6+ruido(vec3(vU.x*17.,v*30.,vS*9.))*.4;
   float so=smoothstep(.16,.98,vA),a=fr*mix(.35,1.,ca)*smoothstep(so*1.05-.12,so*1.05+.12,n*.55+v*.52)*(1.-so*.6); float bo=pow(v,vM<.5?5.:3.),po=smoothstep(h-.22,h-.02,vU.x)*fr;
-  vec3 c=vC*(.3+v*v*1.05)*(.6+n*.75)+mix(vC,vec3(1.05,1.02,.98),.6)*(bo*.95+po*pow(v,1.6)*.8); a*=smoothstep(0.,.1,v); gl_FragColor=vec4(c*a*min(vX.w,1.7),a*.6*min(1.,vX.w)); }`;
+  vec3 c=vC*(.3+v*v*1.05)*(.6+n*.75)+mix(vC,vec3(1.05,1.02,.98),.6)*(bo*.95+po*pow(v,1.6)*.8); a*=smoothstep(0.,vM<.5?.9:.1,v); gl_FragColor=vec4(c*a*min(vX.w,1.7),a*.5*min(1.,vX.w)); }`;
 
 /* ───────── Ondas, clarões e rachaduras ───────── */
 const OV = `attribute vec4 oA,oB,oC,oD; uniform float uT; varying vec2 vQ; varying vec3 vC; varying float vA,vK,vS,vZ;
