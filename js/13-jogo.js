@@ -112,7 +112,7 @@ BT.Jogo = class {
     const a = b.t; b.passo(dt, en); this.ap = {}; for (const e of b.drena()) { p.ev(e); this.som.ev(e, b); this.ui.ev(e, b); if (e.t === 'bencao') this.bencao(); if (this.lic >= 0) this.licao(e); }
     if (this.b !== b) return; p.quadro(dt, b.t - a); this.ui.quadro(dt, b, this.img.cam); if (this.dedos) this.dedos.quadro(b); this.clima(b); this.passaLicao(dt);
     if (this.est === 'nexus') this.vizinho(b); else this.ui.prox = null;
-    this.ui.aviso(!joga || p.cam.cin && !p.cam.cin.mudo ? '' : this.robo ? t(X.robo) : joga && !this.preso && !this.semMouse && !this.toque ? t(X.clique) : '');
+    this.ui.aviso(!joga || p.cam.cin && !p.cam.cin.mudo ? '' : this.robo ? t(this.toque ? X.roboT : X.robo) : joga && !this.preso && !this.semMouse && !this.toque ? t(X.clique) : '');
     if (b.fim && this.est === 'andar') { this.fimT += dt; if (b.fim === 'andar' && this.fimT > 1.1) { const run = this.run; run.andar++; run.hp = Math.min(run.max, run.hp + Math.round(run.max * .2)); this.andar(); } else if (b.fim === 'derrota' && this.fimT > 3.3 || b.fim === 'vitoria' && this.fimT > 1.6) this.resultado(); }
   }
   vizinho(b) { const h = b.her; let m = 3, q = null; for (const n of this.nex.gente) { const d = Math.hypot(n.x - h.x, n.z - h.z); if (d < m) { m = d; q = n; } } if (!q) for (const n of this.nex.portais) { const d = Math.hypot(n.x - h.x, n.z - h.z); if (d < 3.4) { q = n; n.portal = 1; } } this.ui.prox = q; if (this.ap2) { this.ap2 = 0; if (q && !q.portal) this.conversa(q); else if (q && q.ativo) this.conversa(this.nex.gente.find(n => n.acao === 'expedicao')); } }
