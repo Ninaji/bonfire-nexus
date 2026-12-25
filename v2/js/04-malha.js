@@ -3,6 +3,7 @@
 (function (G) {
 'use strict';
 const BT = G.BT, T = G.THREE, TAU = Math.PI * 2, cache = {};
+const BRANCO = [.375, .125, .375, .125, .375, .125];
 const rgb = h => { if (Array.isArray(h)) return h; if (!cache[h]) { const c = new T.Color(typeof h === 'string' ? '#' + h : h); cache[h] = [c.r, c.g, c.b]; } return cache[h]; };
 BT.rgb = rgb;
 
@@ -26,6 +27,8 @@ BT.Forma = class {
     const N = q => { if (!q) return [nx, ny, nz]; const x = e[0] * q[0] + e[4] * q[1] + e[8] * q[2], y = e[1] * q[0] + e[5] * q[1] + e[9] * q[2], z = e[2] * q[0] + e[6] * q[1] + e[10] * q[2], m = Math.hypot(x, y, z) || 1; return [x / m, y / m, z / m]; };
     this.p.push(...A, ...B, ...C); this.n.push(...N(na), ...N(nb), ...N(nc));
     for (let i = 0; i < 3; i++) { this.c.push(k[0] * v, k[1] * v, k[2] * v); this.a.push(this.o, this.me, this.br, this.ti); }
+    // Corpos com pintura (u) guardam o lugar de cada ponto na folha. Quem não tem pintura aponta para o canto branco.
+    if (this.u) this.u.push(...(this.uv || BRANCO));
   }
   quad(a, b, c, d, na, nb, nc, nd) { this.fv = 1 + (this.S.n() - .5) * 2 * this.va; this.tri(a, b, c, na, nb, nc); this.tri(a, c, d, na, nc, nd); this.fv = null; }
   // Liga anéis de pontos. liso = normais suaves.
@@ -111,7 +114,7 @@ BT.Forma = class {
   }
   geo(G_) {
     const g = G_ || new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('aux', new T.Float32BufferAttribute(this.a, 4));
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('aux', new T.Float32BufferAttribute(this.a, 4)); if (this.u) g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2));
     return g;
   }
 };
@@ -128,7 +131,7 @@ mat4 osso(float b){ ivec2 q=ivec2(int(b+.5)*3,int(iB.w+.5)); vec4 a=texelFetch(u
 
 BT.Elenco = class {
   constructor(cena, max) {
-    this.cena = cena; this.max = max || 192; this.w = 48; this.dados = new Float32Array(this.w * 4 * this.max);
+    this.cena = cena; this.max = max || 192; this.w = 54; this.dados = new Float32Array(this.w * 4 * this.max);
     this.tex = new T.DataTexture(this.dados, this.w, this.max, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true;
     this.un = { uOssos: { value: this.tex }, uBorda: { value: new T.Color(.62, .74, 1.25) }, uFrente: { value: new T.Color(.62, .66, .86) }, uDisso: { value: new T.Color(.75, .3, 1.4) }, uTempo: { value: 0 }, uHol: { value: new T.Vector4(0, 0, 0, 0) }, uHolR: { value: 2 } };
     this.tipos = {}; this.n = 0;
@@ -160,10 +163,12 @@ BT.Elenco = class {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vIA; varying vec3 vPL;' + RUIDO).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vIA.y>.001&&ruido(vPL*8.+vIA.w*40.)<vIA.y) discard;');
     };
   }
+  // O mesmo material, com uma folha de pintura por cima da cor das faces.
+  pintado(tela) { if (!this.matP) { const m = this.matP = this.mat.clone(); m.map = tela; m.onBeforeCompile = this.mat.onBeforeCompile; } return this.matP; }
   registra(id, forma, cap) {
     const g = forma.geo(new T.InstancedBufferGeometry()); cap = cap || 8;
     g.setAttribute('iA', new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage)); g.setAttribute('iB', new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage)); g.instanceCount = 0;
-    const m = new T.Mesh(g, this.mat); m.customDepthMaterial = this.prof; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.cena.add(m);
+    const m = new T.Mesh(g, forma.tela ? this.pintado(forma.tela) : this.mat); m.customDepthMaterial = this.prof; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.cena.add(m);
     this.tipos[id] = { g, m, cap, k: 0, A: g.attributes.iA, B: g.attributes.iB, tris: forma.p.length / 9 };
   }
   inicio() { this.n = 0; for (const t in this.tipos) this.tipos[t].k = 0; }

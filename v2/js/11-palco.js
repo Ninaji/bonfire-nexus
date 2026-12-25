@@ -54,7 +54,7 @@ const PANO = {
 BT.Palco = class {
   constructor(img) {
     this.img = img; this.el = new BT.Elenco(img.cena, 224); BT.fazElenco(this.el); BT.fazProps(this.el); this.ef = new BT.Efeitos(img.cena); this.cam = new BT.Camera(img.cam);
-    this.bon = new Map(); this.fan = []; this.depois = []; this.num = []; this.gente = []; this.figs = []; this.fx = { lin: 0, flash: 0, ver: 0, des: 0, ab: 0, tinta: 0, foco: 0 }; this.t = 0; this.nq = 0; this.som = () => {}; this.v3 = new T.Vector3(); this.chL = []; this.pano = null;
+    this.bon = new Map(); this.fan = []; this.depois = []; this.num = []; this.gente = []; this.pavios = []; this.figs = []; this.fx = { lin: 0, flash: 0, ver: 0, des: 0, ab: 0, tinta: 0, foco: 0 }; this.t = 0; this.nq = 0; this.som = () => {}; this.v3 = new T.Vector3(); this.chL = []; this.pano = null;
   }
   mais(t, f) { this.depois.push({ t, f }); }
   // Entra num lugar novo: troca cenário, solta bonecos antigos e posiciona a câmera.
@@ -104,7 +104,7 @@ BT.Palco = class {
     const cq = this.cam.cin; if (cq && cq.em) BT.FOCO.value.set(cq.em.x, cq.em.y + (cq.em.of ? cq.em.of.alt * .6 : 1.1), cq.em.z, cq.larg || 1.4); else if (b) BT.FOCO.value.set(h.x, h.y + h.alto + 1.1, h.z, cq && cq.perto || this.cam.fixa ? 0 : 1); else BT.FOCO.value.w = 0;
     cen.atualiza(dtE, b); el.un.uTempo.value = this.t; el.inicio();
     if (b) { if (!this.esconde) { this.golpes(b, h); this.desenhaHeroi(b, h, dt, dtr); } else if (this.pano) this.pano.m.visible = false; this.tropa(b, h, dt, cp); this.soltos(b, h, dtE); const ps = h.passo / 1.32 | 0; if (ps !== this.ps) { this.ps = ps; if (h.vel > 2 && !h.ar && !h.ac) this.som({ t: 'passo', m: P.tema === 'salao' }); } }
-    for (const g of this.gente) { g.e.t += dt; g.b.atualiza(dt, g.e, this.t); const o = el.poe(g.n.id, 0, 0, 1, g.b.sem, .5, .5, .5); if (o >= 0) { g.b.escreve(el.dados, o, g.n.x, g.n.y, g.n.z, g.e.yaw, 1, g.e, this.t); if (g.n.id === 'tabatha') this.pavio = g.b.ponto(el.dados, 13, 0, .625, 0); } }
+    this.pavios.length = 0; for (const g of this.gente) { g.e.t += dt; g.b.atualiza(dt, g.e, this.t); const o = el.poe(g.n.id, 0, 0, 1, g.b.sem, .5, .5, .5); if (o >= 0) { g.b.escreve(el.dados, o, g.n.x, g.n.y, g.n.z, g.e.yaw, 1, g.e, this.t); const w = PAVIO[g.n.id]; if (w) { const q = g.b.ponto(el.dados, w[0], w[1], w[2], 0); this.pavios.push([q[0], q[1], q[2], w[3] * (1 + (this.rito || 0) * w[4])]); } } }
     for (const f of this.figs) { f.b.atualiza(dt, f.e, this.t, true); const o = el.poe(f.b.corpo, 0, f.e.some || 0, f.e.brilho || 1, f.b.sem, .5, .5, .5); if (o >= 0) { f.b.escreve(el.dados, o, f.e.x, f.e.y + (f.e.alto || 0), f.e.z, f.e.yaw, 1, f.e, this.t); BT.adorna(el, f.b, f.e, this.t, dt, f.e.some || 0); if (f.pano) { f.pano.m.visible = !(f.e.some > .3); this.balanca(f.pano, f.b, dt, f.e.y); } } }
     if (this.flutua) this.gira(this.flutua, dtr);
     el.fim();
@@ -112,7 +112,7 @@ BT.Palco = class {
     const L = this.chL; L.length = 0; for (const c of cen.chamas) { if (c.k === 'aoi' && !(c.aoi && c.aoi.estado === 'livre')) continue; L.push({ x: c.x, y: c.y, z: c.z, e: c.e * (c.k === 'fogueira' ? 1.6 : c.k === 'aoi' ? .62 : .8), azul: c.k === 'aoi' || c.k === 'fogo' && c.sala != null && P.salas[c.sala].estado === 'livre' ? 1 : 0 }); }
     if (b) for (const z of b.zonas) if (z.k === 'fogo') { const v = lim(z.t * 2, 0, 1); for (let i = 0; i < 3; i++) { const a = i * 2.1 + z.x, r = i ? z.r * .5 : 0; L.push({ x: z.x + Math.sin(a) * r, y: z.y, z: z.z + Math.cos(a) * r, e: (.62 + .2 * Math.sin(z.x * 9 + i)) * v, i: v }); } }
     if (b) { for (const q of b.fogos) L.push({ x: q.x, y: q.y - .3, z: q.z, e: .52, i: .45, azul: 2 }); }
-    if (this.velas && P.altar) { for (const v of this.velas) { v.e = segue(v.e, v.a, v.k || 7, dtr); if (v.e > .02) L.push({ x: v.x, y: v.y, z: v.z, e: v.e * (1 + Math.sin(this.t * 11 + v.x * 9) * .05), azul: v.c }); } if (this.pavio) L.push({ x: this.pavio[0], y: this.pavio[1], z: this.pavio[2], e: .13, azul: 0 }); }
+    if (this.velas && P.altar) { for (const v of this.velas) { v.e = segue(v.e, v.a, v.k || 7, dtr); if (v.e > .02) L.push({ x: v.x, y: v.y, z: v.z, e: v.e * (1 + Math.sin(this.t * 11 + v.x * 9) * .05), azul: v.c, i: v.c ? .62 : 1, pura: v.c ? 1 : 0 }); } } for (const q of this.pavios) L.push({ x: q[0], y: q[1], z: q[2], e: q[3], azul: 0 });
     ef.chamas(L, h.x, h.z);
     const s = b && !b.nexus ? P.salas[b.salaAtual] : P.salas[0]; if (b && !b.nexus) { ef.avisos(b.avisos, P, dtE); for (const p of b.proj) if (p.d && !p.cor) p.cor = p.d.gelo ? '8fe2ff' : this.H.cor; ef.projeteis(b.proj); const o = P.salas.find(q => q.onda > .2 && q.onda < q.R * 1.9 && q.estado === 'livre'); ef.muralha(o, o ? o.y : 0); const w = s || P.salas[0]; ef.uOnda.value.set(w.cx, w.cz, w.onda > .1 ? w.onda : -9); }
     ef.uAr.uLimpo.value = segue(ef.uAr.uLimpo.value, P.tema === 'nexus' ? 1 : s ? lim(s.onda / s.R, 0, 1) : 0, 1.4, dtE); ef.atualiza(dtE, cp);
@@ -343,9 +343,22 @@ const EV = {
 /* ───────── Gestos de quem vive no Nexus ───────── */
 const { p3 } = BT.POSE, PZ = BT.POSE, GESTO = {
   sorna: (p, n) => { let u0 = 0; return (P, t, B) => { const u = t * .72 % 1, k = u < .55 ? suave(u / .55) : 1 - Math.pow(lim((u - .55) / .1, 0, 1), 2); p3(P, PZ.GR, [-.3, 1.0 + k * .55, .34 - k * .18]); p3(P, PZ.DR, [-.05, .25 + k * .85, .9 - k * 1.1]); P[PZ.CP] = .28 - k * .22; P[PZ.HP] = .16; if (u >= .65 && u0 < .65) { const s = Math.sin(n.yaw), c = Math.cos(n.yaw), x = n.x + s * .95 - c * -.0, z = n.z + c * .95; p.ef.jato(0, 14, x, n.y + 1.0, z, { dir: [0, 1, 0], abre: .75, v0: 2, v1: 7, t0: .2, t1: .5, s0: .015, s1: .03, cor: ['ffb347', 'ffe0a0'], g: 14, arr: 1, i: 1.6 }); p.som({ t: 'forja', x, z }); } u0 = u; }; },
-  bardo: () => (P, t) => { const k = Math.sin(t * 5.2) * .05; P[PZ.GR + 1] += k; P[PZ.GR] += k * .5; P[PZ.HP] = .1 + Math.sin(t * 1.3) * .05; P[PZ.HR] = Math.sin(t * 1.3) * .08; P[PZ.CT] = Math.sin(t * .65) * .12; },
-  elfa: () => (P, t) => { P[PZ.HP] = Math.sin(t * .5) * .04; P[PZ.HT] = Math.sin(t * .31) * .22; },
-  // Com o rito ligado, ela ergue o acendedor na direção do altar.
-  tabatha: p => { let k = 0; return (P, t) => { k += ((p.rito || 0) - k) * .07; p3(P, PZ.GR, [mist(-.3, -.36, k) + Math.sin(t * .8) * .012, mist(1.12, 1.58, k) + Math.sin(t * 1.1) * .012, mist(.3, .3, k)]); p3(P, PZ.DR, [mist(.06, -.35, k), 1, mist(.2, .1, k)]); P[PZ.HP] = mist(.09, -.12, k) + Math.sin(t * .6) * .03; P[PZ.HT] = mist(Math.sin(t * .37) * .2, -.5, k); P[PZ.CT] = mist(.06, -.22, k); }; }
+  // O cajado vira batuta, e de tempos em tempos vem a mesura.
+  bardo: () => (P, t) => {
+    const b = t * 2.4, u = t % 14, m = u > 11 ? suave(lim((u - 11) / .5, 0, 1)) * suave(lim((13.8 - u) / .6, 0, 1)) : 0, k = 1 - m, s = Math.sin(b), v = Math.abs(Math.cos(b));
+    P[PZ.GR] += s * .045 * k; P[PZ.GR + 1] += (.07 + v * .06) * k - .04 * m; P[PZ.GR + 2] += .05 * k; P[PZ.DR] += s * .2 * k - .25 * m; P[PZ.DR + 2] += .1 * k;
+    P[PZ.GL] = mist(P[PZ.GL], .07, m); P[PZ.GL + 1] = mist(P[PZ.GL + 1] + v * .03, .86, m); P[PZ.GL + 2] = mist(P[PZ.GL + 2] + .06, .2, m);
+    P[PZ.CP] = .5 * m; P[PZ.QP] = .12 * m; P[PZ.HP] = .02 + .24 * m; P[PZ.HR] = Math.sin(b * .5) * .09 * k; P[PZ.HT] = Math.sin(t * .37) * .2 * k; P[PZ.CR] = Math.sin(b * .5) * .035 * k; P[PZ.CT] = Math.sin(t * .37) * .1 * k;
+  },
+  // Inclina a cabeça e, às vezes, ergue o cajado. No rito, a gota vai ao alto, na direção das velas.
+  elfa: p => { let k = 0; return (P, t) => {
+    k += ((p.rito || 0) - k) * .08; const u = t % 12, a = u > 8.4 ? suave(lim((u - 8.4) / .7, 0, 1)) * suave(lim((11.6 - u) / .8, 0, 1)) : 0, e = Math.max(k, a * .45), y = P[PZ.GR + 1];
+    P[PZ.GR] = mist(P[PZ.GR], -.3, e); P[PZ.GR + 1] = mist(y, 1.2, e) + Math.sin(t * 1.1) * .008; P[PZ.GR + 2] = mist(P[PZ.GR + 2], .27, e); P[PZ.DR] = mist(P[PZ.DR], -.05, a * .5) + .4 * k; P[PZ.DR + 2] = mist(P[PZ.DR + 2], .12, e);
+    P[PZ.GL] = mist(P[PZ.GL], .42, e); P[PZ.GL + 1] = mist(P[PZ.GL + 1], .84, e); P[PZ.GL + 2] = mist(P[PZ.GL + 2], .2, e);
+    P[PZ.HR] = mist(Math.sin(t * .42) * .13, .1, k); P[PZ.HT] = mist(Math.sin(t * .29) * .24, .45, k); P[PZ.HP] = mist(Math.sin(t * .5) * .03, -.14, k); P[PZ.CT] = mist(Math.sin(t * .29) * .06, .16, k); P[PZ.CR] = Math.sin(t * .42) * .02;
+  }; },
+  tabatha: () => (P, t) => { P[PZ.GR] += Math.sin(t * .8) * .012; P[PZ.GR + 1] += Math.sin(t * 1.1) * .012; P[PZ.HP] = .09 + Math.sin(t * .6) * .03; P[PZ.HT] = Math.sin(t * .37) * .2; }
 };
+// Fogo que anda com a pessoa: osso, lugar, tamanho e quanto cresce durante o rito.
+const PAVIO = { tabatha: [13, 0, .625, .13, 0], elfa: [16, -.017, .615, .1, 1.2] };
 })(typeof window !== 'undefined' ? window : globalThis);

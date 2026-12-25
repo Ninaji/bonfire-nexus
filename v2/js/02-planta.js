@@ -311,13 +311,13 @@ BT.gerarNexus = function () {
   P.gente = [
     { id: 'lobo', x: 4.4, z: 2.6, acao: 'fogueira', nome: ['Lobo da Fogueira', 'Bonfire Wolf'] },
     { id: 'sorna', x: -13.6, z: 3.4, acao: 'arsenal', nome: ['Sorna', 'Sorna'] },
-    { id: 'elfa', x: 4.6, z: -14.4, acao: 'expedicao', nome: ['Elfa do Caminho', 'Wayfarer Elf'] },
-    { id: 'bardo', x: 12.4, z: 6.2, acao: 'feitos', nome: ['Bardo da Roda', 'Wheel Bard'] }];
+    { id: 'tabatha', x: 4.6, z: -14.4, acao: 'expedicao', nome: ['Tabatha', 'Tabatha'] },
+    { id: 'bardo', x: 12.4, z: 6.2, acao: 'feitos', nome: ['Bardo da Roda', 'Bard of the Wheel'] }];
   // Altar das Velas. em() leva um ponto do altar (direita, altura, frente) para a praça; palco é onde o prêmio aparece.
   { const A = P.altar = { x: 11.8, z: -7.6, yaw: -.92 }, c = Math.cos(A.yaw), s = Math.sin(A.yaw); A.em = (x, y, z) => [A.x + x * c + z * s, y, A.z - x * s + z * c];
     A.palco = A.em(0, .48, .55); A.velas = Array.from({ length: 10 }, (_, i) => { const a = (-63 + 14 * i) * Math.PI / 180; return A.em(Math.sin(a) * 2.15, 1.42, .2 - Math.cos(a) * 2.15); });
-    const q = A.em(-3.15, 0, 1.35); P.gente.push({ id: 'tabatha', x: q[0], z: q[2], yaw: A.yaw + .42, acao: 'velas', nome: ['Tabatha', 'Tabatha'] }); P.obstaculo(A.x, A.z, 2.8, { t: 'altar' }); const l = A.em(0, 2.3, -.4); P.luzes.push({ x: l[0], y: l[1], z: l[2], cor: 0xffb46a, f: 1.5, sala: 0 }); }
-  for (const n of P.gente) { n.y = P.altura(n.x, n.z); if (n.yaw == null) n.yaw = Math.atan2(-n.x, -n.z); P.obstaculo(n.x, n.z, .5, { t: 'npc' }); }
+    const q = A.em(-1.72, 0, 1.42); P.gente.push({ id: 'elfa', x: q[0], y: .34, z: q[2], yaw: A.yaw + .3, acao: 'velas', nome: ['Elfa do Caminho', 'Elf of the Path'] }); P.obstaculo(A.x, A.z, 2.8, { t: 'altar' }); const l = A.em(0, 2.3, -.4); P.luzes.push({ x: l[0], y: l[1], z: l[2], cor: 0xffb46a, f: 1.5, sala: 0 }); }
+  for (const n of P.gente) { if (n.y == null) n.y = P.altura(n.x, n.z); if (n.yaw == null) n.yaw = Math.atan2(-n.x, -n.z); P.obstaculo(n.x, n.z, .5, { t: 'npc' }); }
   P.portais = [
     { id: 'tsunari', x: 0, z: -20.6, ativo: 1, cor: 0x9a5cff, nome: ['Tsunari · Castelo Dobrado', 'Tsunari · The Folded Castle'] },
     { id: 'velaryn', x: -8, z: -20, cor: 0x4aa8c8, nome: ['Entranhas de Velaryn', 'Depths of Velaryn'] },

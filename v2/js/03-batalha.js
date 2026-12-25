@@ -5,10 +5,10 @@
 const BT = G.BT, { lim, mist, suave, volta, segue, gira, Sorte } = BT, sd = BT.geo.sd, PI = Math.PI, RAD = PI / 180;
 
 BT.novaCorrida = function (perfil, heroi, grau, semente, andar) {
-  const h = BT.HEROIS[heroi], m = perfil.melhorias || {}, max = Math.round(h.hp * (1 + .12 * (m.vida || 0)));
-  const povo = BT.POVOS[perfil.povo] ? perfil.povo : 'humano', arma = BT.ACOS[perfil.arma] ? perfil.arma : null;
+  const h = BT.HEROIS[heroi], m = perfil.melhorias || {}, bo = BT.bonus(perfil), povo = BT.POVOS[perfil.povo] ? perfil.povo : 'humano', arma = BT.ACOS[perfil.arma] ? perfil.arma : null;
+  const max = Math.round(h.hp * (1 + .12 * (m.vida || 0)) * (1 + bo.vida));
   return {
-    povo, marca: perfil.povos && perfil.povos[povo] || 0, arma, tempera: arma ? perfil.armas[arma] || 1 : 0,
+    povo, arma, forte: 1 + bo.dano,
     semente, grau, andar: andar || 0, heroi, hp: max, max, chama: 45 + 45 * (m.chama || 0), chamaMax: 200, bencaos: {}, m,
     ko: 0, tempo: 0, cadeiaMax: 0, dano: 0, missoes: 0, brasas: 0, oficiais: 0, silabas: [], reviver: m.volta ? 1 : 0, salas: 0, venceu: false, suzume: false
   };
@@ -25,7 +25,7 @@ BT.Batalha = class {
     this.ids = 0; this.t = 0; this.parada = 0; this.lentaT = 0; this.lenta = 1; this.cadeia = 0; this.cadeiaT = 0; this.acertos = 0; this.acesas = 0; this.tambores = 0;
     this.limite = 78; this.fim = null; this.salaAtual = -1; this.tCam = 0; this.nexus = plano.andar < 0;
     // O povo dá a sexta habilidade; a arma sorteada dá força e um efeito.
-    this.hab = BT.POVOS[run.povo].hab; this.pot = BT.poderDaMarca(run.marca); this.arma = run.arma; this.va = run.arma ? BT.efeitoDaArma(run.arma, run.tempera) : 0;
+    this.hab = BT.POVOS[run.povo].hab; this.arma = run.arma; this.va = run.arma ? BT.ACOS[run.arma].v : 0;
     this.ritmo = this.arma === 'ligeira' ? 1 + this.va : 1; this.fogos = []; this.nDobra = this.nTrovao = 0;
     const i = plano.inicio;
     this.her = novo({ x: i.x, z: i.z, y: plano.altura(i.x, i.z), yaw: i.yaw, r: .45, hp: run.hp, max: run.max, ac: null, n: 0, nT: 0, cargas: 2, cT: 0, inv: 0, gua: false, guaT: 9, cds: [0, 0, 0], cdP: 0, furia: 0, pedra: 0, pedraT: 0, ar: false, alto: 0, fila: null, sede: 0, trava: null, ferT: 0, vel: 0, incl: 0 });
@@ -126,7 +126,7 @@ BT.Batalha = class {
       }
       if (f.k === 5) {
         const d = this.hab; if (h.cdP > 0) { this.e('recarga', { i: 4 }); return; }
-        h.cdP = d.cd * BT.recargaDaMarca(this.run.marca); h.gua = false; this.agora(d, 'povo', mx, mz); if (d.inv) h.inv = Math.max(h.inv, d.inv); this.e('golpe', { k: 'povo', d }); return;
+        h.cdP = d.cd; h.gua = false; this.agora(d, 'povo', mx, mz); if (d.inv) h.inv = Math.max(h.inv, d.inv); this.e('golpe', { k: 'povo', d }); return;
       }
       const d = H.tec[f.k - 1];
       if (h.cds[f.k - 1] > 0) { this.e('recarga', { i: f.k - 1 }); return; }
@@ -213,7 +213,7 @@ BT.Batalha = class {
   }
 
   /* ───────── Acertos ───────── */
-  forca(a) { const b = this.run.bencaos, p = a && a.k !== 'n'; return this.H.forca * (1 + .08 * (this.run.m.fio || 0)) * (this.arma ? 1 + BT.ACOS[this.arma].forca : 1) * (this.her.furia > 0 ? 1 + this.furiaK : 1) * (p && b.pesada ? 1.35 : 1) * (a && a.k === 'povo' ? this.pot : 1); }
+  forca(a) { const b = this.run.bencaos, p = a && a.k !== 'n'; return this.H.forca * (1 + .08 * (this.run.m.fio || 0)) * (this.arma ? 1 + BT.ACOS[this.arma].forca : 1) * (this.her.furia > 0 ? 1 + this.furiaK : 1) * (p && b.pesada ? 1.35 : 1) * this.run.forte; }
   golpear(d, a) {
     const h = this.her, b = this.run.bencaos, pes = a.k !== 'n', yaw = (a.yaw || 0) + (d.ang || 0) * RAD, fx = Math.sin(yaw), fz = Math.cos(yaw);
     const k = (pes && b.pesada ? 1.2 : 1) * (a.k === 'f' && this.arma === 'bocarra' ? 1 + this.va : 1);
@@ -224,8 +224,8 @@ BT.Batalha = class {
       this.freia(pes ? lim(.035 + n * .004, 0, .085) * (d.d < 1 ? .5 : 1) : lim(.016 + n * .003, 0, .045));
       if (a.d.devolve && a.slot != null && this.ultimoKo === this.t) h.cds[a.slot] *= a.d.devolve;
     }
-    if (d.dreno && n) { if (a.dre == null) a.dre = a.d.dreno * this.pot; const v = Math.min(n * d.dreno * this.pot, a.dre); a.dre -= v; if (v > 0) this.curar(v, true); }
-    if (d.chao) { a.nc = (a.nc || 0) + 1; const q = .8 + a.nc * 2.2; this.queimar(h.x + fx * q, h.z + fz * q, 1.9, .4 * this.pot, 2.6); }
+    if (d.dreno && n) { if (a.dre == null) a.dre = a.d.dreno; const v = Math.min(n * d.dreno, a.dre); a.dre -= v; if (v > 0) this.curar(v, true); }
+    if (d.chao) { a.nc = (a.nc || 0) + 1; const q = .8 + a.nc * 2.2; this.queimar(h.x + fx * q, h.z + fz * q, 1.9, .4, 2.6); }
     this.efeitoDaArma(d, a, n, x, z, fx, fz, yaw);
     if (d.treme || d.vis || d.fogo) this.e('impacto', { x, y: h.y, z, yaw, r: d.r * k, l: d.l, forca: d.treme || .3, vis: d.vis, fogo: d.fogo, gelo: d.gelo, f: d.f });
     // Bênçãos presas ao golpe
@@ -367,15 +367,15 @@ BT.Batalha = class {
     const h = this.her;
     if (c.tipo === 'sede') { h.sede = c.dur; this.e('sede'); }
     // Habilidades dos povos
-    if (c.tipo === 'jeito') { for (let i = 0; i < 3; i++) h.cds[i] = 0; this.curar(c.cura * this.pot); this.run.chama = Math.min(this.run.chamaMax, this.run.chama + c.chama); this.e('jeito'); }
-    if (c.tipo === 'raposa') { for (let i = 0; i < c.n; i++) { const g = i / c.n * PI * 2; this.fogos.push({ x: h.x + Math.sin(g) * .4, y: h.y + 1.2, z: h.z + Math.cos(g) * .4, ang: g, i, nt: 0, sai: .45 + i * .16, voa: 0, vx: 0, vy: 0, vz: 0, r: c.r, d: c.d * this.pot, q: c.q, alvo: null }); } this.e('raposa', { x: h.x, y: h.y, z: h.z }); }
-    if (c.tipo === 'planar') { this.curar(c.cura * this.pot); this.e('planar', { x: h.x, y: h.y, z: h.z }); }
-    if (c.tipo === 'furia') { h.furia = c.dur; this.furiaK = c.k * this.pot; this.e('furia', { x: h.x, y: h.y, z: h.z, dur: c.dur }); }
-    if (c.tipo === 'luar') { this.zonas = this.zonas.filter(z => z.k !== 'luar'); this.zonas.push({ k: 'luar', t: c.dur, dur: c.dur, x: h.x, z: h.z, y: h.y, r: c.r, d: c.d * this.pot, cura: c.cura * this.pot, tk: .2 }); this.e('luar', { x: h.x, y: h.y, z: h.z, r: c.r, dur: c.dur }); }
-    if (c.tipo === 'pedra') { h.pedra = h.pedraM = c.v * this.pot; h.pedraT = c.dur; h.pedraC = c; this.e('pedra', { x: h.x, y: h.y, z: h.z }); }
+    if (c.tipo === 'jeito') { for (let i = 0; i < 3; i++) h.cds[i] = 0; this.curar(c.cura); this.run.chama = Math.min(this.run.chamaMax, this.run.chama + c.chama); this.e('jeito'); }
+    if (c.tipo === 'raposa') { for (let i = 0; i < c.n; i++) { const g = i / c.n * PI * 2; this.fogos.push({ x: h.x + Math.sin(g) * .4, y: h.y + 1.2, z: h.z + Math.cos(g) * .4, ang: g, i, nt: 0, sai: .45 + i * .16, voa: 0, vx: 0, vy: 0, vz: 0, r: c.r, d: c.d, q: c.q, alvo: null }); } this.e('raposa', { x: h.x, y: h.y, z: h.z }); }
+    if (c.tipo === 'planar') { this.curar(c.cura); this.e('planar', { x: h.x, y: h.y, z: h.z }); }
+    if (c.tipo === 'furia') { h.furia = c.dur; this.furiaK = c.k; this.e('furia', { x: h.x, y: h.y, z: h.z, dur: c.dur }); }
+    if (c.tipo === 'luar') { this.zonas = this.zonas.filter(z => z.k !== 'luar'); this.zonas.push({ k: 'luar', t: c.dur, dur: c.dur, x: h.x, z: h.z, y: h.y, r: c.r, d: c.d, cura: c.cura, tk: .2 }); this.e('luar', { x: h.x, y: h.y, z: h.z, r: c.r, dur: c.dur }); }
+    if (c.tipo === 'pedra') { h.pedra = h.pedraM = c.v; h.pedraT = c.dur; h.pedraC = c; this.e('pedra', { x: h.x, y: h.y, z: h.z }); }
     if (c.tipo === 'sucata') {
       const l = this.ini.filter(e => { if (!e.vivo || e.est === 'nasce') return false; const dx = e.x - h.x, dz = e.z - h.z, d = Math.hypot(dx, dz); return d < 13 && (dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) > d * .2; }).sort((q, w) => (w.of ? 99 : 0) - (q.of ? 99 : 0) || q.sem - w.sem);
-      for (let i = 0; i < c.n; i++) { const e = l[i % Math.max(1, l.length)], g = a.yaw + (i - 2) * .32, x = e && i < l.length ? e.x : h.x + Math.sin(g) * (5 + i % 2 * 2.4), z = e && i < l.length ? e.z : h.z + Math.cos(g) * (5 + i % 2 * 2.4), t = .45 + i * .11; this.e('bomba', { x0: h.x, y0: h.y + 1.3, z0: h.z, x, y: this.P.altura(x, z), z, demora: t, i }); this.mais(t, () => this.explodir(x, z, c.r, c.d * this.pot, { e: 8, s: 7, q: c.q, fogo: 1, vis: 'sucata' })); }
+      for (let i = 0; i < c.n; i++) { const e = l[i % Math.max(1, l.length)], g = a.yaw + (i - 2) * .32, x = e && i < l.length ? e.x : h.x + Math.sin(g) * (5 + i % 2 * 2.4), z = e && i < l.length ? e.z : h.z + Math.cos(g) * (5 + i % 2 * 2.4), t = .45 + i * .11; this.e('bomba', { x0: h.x, y0: h.y + 1.3, z0: h.z, x, y: this.P.altura(x, z), z, demora: t, i }); this.mais(t, () => this.explodir(x, z, c.r, c.d, { e: 8, s: 7, q: c.q, fogo: 1, vis: 'sucata' })); }
     }
     if (c.tipo === 'orbitais') { this.zonas = this.zonas.filter(z => z.k !== 'orbita'); this.zonas.push({ k: 'orbita', t: c.dur, r: c.r, d: c.d, tk: 0, ang: 0 }); this.e('orbitais'); }
     if (c.tipo === 'revoada') {
@@ -407,7 +407,7 @@ BT.Batalha = class {
     this.fogos = this.fogos.filter(f => !f.fora);
   }
   // Pele de pedra: o que sobrou dela estoura quando o tempo acaba ou quando racha.
-  fimPedra() { const h = this.her, c = h.pedraC, u = h.pedraM ? h.pedra / h.pedraM : 0; h.pedra = h.pedraT = 0; this.e('pedraFim', { x: h.x, y: h.y, z: h.z, u }); this.explodir(h.x, h.z, c.r, c.d * this.pot * (.45 + .55 * u), { e: 10, s: 5, vis: 'pedra' }); }
+  fimPedra() { const h = this.her, c = h.pedraC, u = h.pedraM ? h.pedra / h.pedraM : 0; h.pedra = h.pedraT = 0; this.e('pedraFim', { x: h.x, y: h.y, z: h.z, u }); this.explodir(h.x, h.z, c.r, c.d * (.45 + .55 * u), { e: 10, s: 5, vis: 'pedra' }); }
 
   /* ───────── Dano no herói ───────── */
   ferir(dano, x, z, o) {

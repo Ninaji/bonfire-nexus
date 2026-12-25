@@ -23,8 +23,8 @@ const GUARDA = {
   baquetas: { par: 1, i: { g: [-.42, 1.2, .24], d: [-.12, .82, .4], e: [1, 0, 0], l: [.42, 1.2, .24], dl: [.12, .82, .4], el: [1, 0, 0], ct: 0, cp: .04 }, r: { g: [-.42, 1.15, .14], d: [-.2, .8, .1], e: [1, 0, 0], l: [.42, 1.15, .14], dl: [.2, .8, .1], el: [1, 0, 0], ct: 0, cp: .24 } },
   odachi: { lo: -.33, i: { g: [-.36, .98, .24], d: [-.58, -.4, .55], e: [0, -1, -.6], l: [.44, 1.0, .16], lw: 0, ct: -.2, cp: .08 }, r: { g: [-.4, 1.0, -.02], d: [-.35, -.2, -.9], e: [0, -1, .2], l: [.4, 1.05, .22], lw: 0, ct: -.3, cp: .28 } },
   martelo: { lo: -.12, i: { g: [-.34, 1.02, .2], d: [-.1, .92, .25], e: [0, -.2, 1], l: [.33, 1.0, .16], lw: 0, ct: -.05, cp: .02 } },
-  cajado: { i: { g: [-.34, 1.16, .2], d: [0, 1, .02], e: [1, 0, 0], l: [.13, 1.16, .26], lw: 0, ct: -.05, cp: 0 } },
-  alaude: { lo: .42, i: { g: [-.06, 1.08, .27], d: [.82, .55, .08], e: [.55, -.82, 0], l: [0, 1, .3], lw: 1, ct: .1, cp: .06 } },
+  broto: { i: { g: [-.4, 1.17, .22], d: [-.2, 1, .04], e: [1, .2, 0], l: [.37, .99, .07], lw: 0, ct: 0, cp: 0 } },
+  compasso: { i: { g: [-.4, 1.17, .22], d: [-.18, 1, .06], e: [1, .18, 0], l: [.37, .99, .07], lw: 0, ct: 0, cp: 0 } },
   acendedor: { i: { g: [-.3, 1.12, .3], d: [.06, 1, .2], e: [1, 0, 0], l: [.15, 1.06, .27], lw: 0, ct: .06, cp: .05 } },
   nada: { i: { g: [-.3, .92, .06], d: [0, -1, .1], e: [0, 0, 1], l: [.3, .92, .06], lw: 0, ct: 0, cp: 0 } }
 };
@@ -76,10 +76,10 @@ BT.Boneco = class {
     const re = Math.sin(t * 1.9 + this.sem * 9) * (1 - run);
     q('g', GR); q('d', DR); q('e', ER); q('l', GL); if (g.dl) { q('dl', DL); q('el', EL); } else { P[DL] = 0; P[DL + 1] = -1; P[DL + 2] = .1; P[EL] = 0; P[EL + 1] = 0; P[EL + 2] = 1; }
     P[LW] = mist(g.lw || 0, r.lw || 0, run); P[LO] = this.G.lo || 0;
-    const pe = (i, k, f) => { const c = Math.cos(p + k), s = Math.sin(p + k), lv = Math.max(0, -s); P[i] = f * mist(.15, .1, run) + mx * A * c; P[i + 1] = m.p + lv * Hh; P[i + 2] = mist(f < 0 ? .12 : -.14, .0, Math.min(1, v)) + mz * A * c; P[i + 3] = lv * (-.75 * c + .25) * run + (v < .4 && f > 0 ? .1 : 0); };
+    const reto = this.T.trupe, pe = (i, k, f) => { const c = Math.cos(p + k), s = Math.sin(p + k), lv = Math.max(0, -s); if (reto) { P[i] = f * m.q; P[i + 1] = m.p; P[i + 2] = f * .012; P[i + 3] = 0; return; } P[i] = f * mist(.15, .1, run) + mx * A * c; P[i + 1] = m.p + lv * Hh; P[i + 2] = mist(f < 0 ? .12 : -.14, .0, Math.min(1, v)) + mz * A * c; P[i + 3] = lv * (-.75 * c + .25) * run + (v < .4 && f > 0 ? .1 : 0); };
     pe(FR, 0, -1); pe(FL, PI, 1);
     const cs = Math.cos(p), c2 = Math.cos(p * 2);
-    P[QX] = 0; P[QY] = -.035 - .02 * run - c2 * .032 * run + re * .006 - (this.T.arma === 'kama' ? .1 : 0); P[QZ] = 0; P[QT] = g.ct * .4 * (1 - run) + cs * .2 * run * mz; P[QP] = run * .1 * mz; P[QR] = -mx * run * .06;
+    P[QX] = 0; P[QY] = reto ? .043 + re * .002 : -.035 - .02 * run - c2 * .032 * run + re * .006 - (this.T.arma === 'kama' ? .1 : 0); P[QZ] = 0; P[QT] = g.ct * .4 * (1 - run) + cs * .2 * run * mz; P[QP] = run * .1 * mz; P[QR] = -mx * run * .06;
     P[CT] = mist(g.ct, r.ct, run) - cs * .16 * run * mz; P[CP] = mist(g.cp, r.cp, run) * (mz < -.2 ? .4 : 1) + re * .014; P[CR] = -mx * run * .1; P[HP] = -P[CP] * .5 + re * .012; P[HT] = 0; P[HR] = 0; P[CX] = Math.sin(t * 2.3 + this.sem * 20) * .06 + Math.sin(p) * .1 * run;
     P[GR + 1] += re * .012 + Math.abs(cs) * .03 * run; P[GL + 1] += re * .012 + Math.abs(cs) * .03 * run;
     if (!P[LW] && !this.G.par) { P[GL + 2] += cs * .26 * run; P[GL + 1] += Math.max(0, cs) * .12 * run; }
@@ -162,7 +162,12 @@ BT.Boneco = class {
     // Pernas
     ik(hR, [P[FR], P[FR + 1], P[FR + 2]], m.c, m.n, -.2, .05, 1); limb(7, hR, J, Q[0], Q[1], Q[2]); limb(8, J, F_, Q[0], Q[1], Q[2]); rot(R9, -.16 + P[QT] * .5, P[FRP], 0); poe(9, R9, F_[0], F_[1], F_[2]);
     ik(hL, [P[FL], P[FL + 1], P[FL + 2]], m.c, m.n, .2, .05, 1); limb(10, hL, J, Q[0], Q[1], Q[2]); limb(11, J, F_, Q[0], Q[1], Q[2]); rot(R9, .16 + P[QT] * .5, P[FLP], 0); poe(12, R9, F_[0], F_[1], F_[2]);
-    raiz(D, o, x, y, z, yaw + this.giro, esc, this.ang, e, this.alt);
+    raiz(D, o, x, y, z, yaw + this.giro, esc, this.ang, e, this.alt); if (T_.trupe) this.trupe(D, o, t);
+  }
+  // Elfa e bardo: a joia flutua no cajado (osso 16) e as pálpebras (17) aparecem só na hora de piscar.
+  trupe(D, o, t) {
+    const a = o + 156, b = o + 192, c = o + 24, d = o + 204, s = Math.sin(t * 1.7 + this.sem * 9) * .013 - .001, u = (t * .27 + this.sem) % 1, z = u < .035 || u > .5 && u < .53 || u > .555 && u < .585 ? 1 : 1e-4;
+    for (let i = 0; i < 12; i++) { const e = i % 4 === 3; D[b + i] = D[a + i] + (e ? D[a + i - 2] * s : 0); D[d + i] = D[c + i] * (e ? 1 : z); }
   }
   especial(D, o, x, y, z, yaw, esc, e, t) {
     B.fill(0); const I = (b, X, Y, Z, a, p, r) => { rot(R9, a || 0, p || 0, r || 0); poe(b, R9, X, Y, Z); }; for (let i = 0; i < 16; i++) I(i, 0, 0, 0);

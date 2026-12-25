@@ -276,7 +276,7 @@ BT.MISSOES = {
   cadeia: { nome: ['Mão que não para', 'Relentless'], texto: ['Chegue a {n} acertos seguidos', 'Reach a {n}-hit chain'] }
 };
 
-BT.PERFIL = () => ({ v: 1, brasas: 0, melhorias: {}, heroi: 'campeao', idas: 0, vitorias: 0, melhor: {}, koTotal: 0, lingua: 0, som: .8, musica: .6, viu: {},
+BT.PERFIL = () => ({ v: 1, brasas: 0, melhorias: {}, heroi: 'campeao', idas: 0, vitorias: 0, melhor: {}, koTotal: 0, lingua: 0, som: .8, musica: .6, viu: {}, mat: {}, forja: {}, ed: 0,
   ambar: 0, cera: 0, velas: 0, gasto: 0, povo: 'humano', povos: { humano: 0 }, arma: null, armas: {}, compras: {}, sorte: {}, hist: [], restrito: false });
 
 // Nota da expedição: K.O., tempo, dano sofrido e missões. Cada parte vale até 25.
