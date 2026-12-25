@@ -299,7 +299,7 @@ BT.gerarAndar = function (semente, andar, exp) {
       if (s.tipo === 'guarnicao' || s.tipo === 'escada') s.plat.push({ f: regular(s.cx + vx * d, s.cz + vz * d, 8, s.tipo === 'escada' ? 6 : 5.2, ba), h: s.tipo === 'escada' ? 1.2 : .8, rampa: 1.7 });
       const ax = s.cx + vx * d, az = s.cz + vz * d;
       s.aoi = { x: ax, z: az, y: P.altura(ax, az) };
-      if (s.tipo === 'escada') { s.saida = { x: s.cx + vx * (d + 2), z: s.cz + vz * (d + 2) }; s.aoi = { x: s.cx + vx * (d - 1), z: s.cz + vz * (d - 1), y: 0 }; s.aoi.y = P.altura(s.aoi.x, s.aoi.z); }
+      if (s.tipo === 'escada') { s.saida = { x: s.cx + vx * (d + 2), z: s.cz + vz * (d + 2) }; const re = ex.desce ? 1.75 : 1; s.aoi = { x: s.cx + vx * (d - re), z: s.cz + vz * (d - re), y: 0 }; s.aoi.y = P.altura(s.aoi.x, s.aoi.z); }
       P.obstaculo(s.aoi.x, s.aoi.z, s.tipo === 'tesouro' ? 1.1 : .8, { t: 'aoi' });
     } else if (s.tipo === 'santuario') { s.aoi = { x: s.cx, z: s.cz, y: s.y, fonte: 1 }; P.obstaculo(s.cx, s.cz, 1.7, { t: 'fonte' }); }
     if (s.tipo === 'tambores') {
