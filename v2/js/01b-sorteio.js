@@ -181,6 +181,8 @@ BT.arruma = pf => {
   for (const k in pf.povos) if (BT.POVOS[k]) pf.povos[k] = int(pf.povos[k], 0, BT.COPIAS); else delete pf.povos[k];
   for (const k in pf.armas) if (BT.ACOS[k]) pf.armas[k] = int(pf.armas[k], 0, BT.COPIAS); else delete pf.armas[k];
   { const m = {}, f = {}; for (const k in BT.MATERIAIS) if (BT.MATERIAIS[k].alt) m[k] = int(pf.mat[k], 0, 1e6); for (const k in BT.FORJA) f[k] = int(pf.forja[k], 0, BT.FORJA_MAX); pf.mat = m; pf.forja = f; }
+  // Expedição escolhida e melhores notas de cada uma.
+  { const so = q => { const r = {}; if (q && typeof q === 'object') for (let i = 0; i < BT.GRAUS.length; i++) if (/^[SABCD]$/.test(q[i])) r[i] = q[i]; return r; }, o = pf.outras || {}; pf.melhor = so(pf.melhor); pf.outras = {}; for (const e in BT.EXPEDICOES) if (e !== 'tsunari') pf.outras[e] = so(o[e]); if (!BT.EXPEDICOES[pf.exp]) pf.exp = 'tsunari'; if (!pf.viu || typeof pf.viu !== 'object') pf.viu = {}; }
   pf.pulaEst = int(pf.pulaEst, 0, BT.ESTACOES.length - 1);
   if (pf.povos.humano == null) pf.povos.humano = 0;
   if (pf.povos[pf.povo] == null) pf.povo = 'humano';

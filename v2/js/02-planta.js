@@ -1,4 +1,4 @@
-// Planta: monta cada andar do Castelo Dobrado a partir de uma semente. Só geometria e regras, sem desenho.
+// Planta: monta cada andar de uma expedição a partir de uma semente. Só geometria e regras, sem desenho.
 // Salas são polígonos convexos em alturas diferentes; corredores são rampas em qualquer ângulo.
 // Colisão, altura do chão e caminho dos inimigos saem das mesmas formas, então não existe parede "de mentira".
 (function (G) {
@@ -201,6 +201,31 @@ function semearSala(P, s, S, tema) {
     por('biombo', grande ? 3 : 1, 1, .5, 4);
     por('suporte', grande ? 3 : 1, .8, .4, 3.5);
     por('estandarte', grande ? 5 : 2, .12, .5, 3, { solto: 1 });
+  } else if (tema === 'terraco') {
+    if (grande && s.tipo === 'patio') por('chafariz', 1, 2.2, 2.6, R * .7);
+    por('lampiao', grande ? 6 : 3, .3, .8, 5, { luz: 0xffc878, luzY: 3, forca: 1.1 });
+    por('canteiro', grande ? 5 : 2, [.9, 1.3], .6, 6);
+    por('banca', grande ? S.int(2, 3) : 0, 1.35, .7, 6);
+    por('caixas', grande ? 3 : 1, .85, .4, 4);
+    por('pinheiro', grande ? 4 : 2, .7, 1, 5);
+    por('flamula', grande ? 5 : 2, .12, .5, 4, { solto: 1 });
+  } else if (tema === 'galeria') {
+    const n = grande ? 8 : 0;
+    for (let i = 0; i < n; i++) {
+      const a = (i + .5) / n * 6.283 + (s.rot || 0), d = R * .66, x = f.cx + Math.sin(a) * d, z = f.cz + Math.cos(a) * d;
+      if (!livre(x, z, .8, 1.7)) continue;
+      s.props.push({ t: 'pilar', x, z, r: .75, rot: a, esc: 1, y: P.altura(x, z) }); P.obstaculo(x, z, .75, { t: 'pilar' });
+    }
+    por('lampiao', grande ? 5 : 3, .3, .8, 5, { luz: 0xffc878, luzY: 3, forca: 1 });
+    por('caldeira', grande ? 2 : 1, 1.1, .8, 5);
+    por('caixas', grande ? 5 : 2, .85, .4, 5);
+    por('banca', grande ? S.int(1, 3) : 0, 1.35, .7, 6);
+    por('bandeirola', grande ? 5 : 2, .12, .5, 4, { solto: 1 });
+  } else if (tema === 'esgoto') {
+    por('cogumelo', grande ? 7 : 4, [.5, .8], .6, 6, { luz: 0x8dff5a, luzY: .9, forca: .42 });
+    if (s.tipo !== 'arena') { por('ninho', grande ? 3 : 1, 1.25, .8, 6); por('engrenagem', grande ? 3 : 1, 1, .6, 5); }
+    por('entulho', grande ? 5 : 3, [.7, 1.1], .5, 5);
+    por('bandeirola', grande ? 4 : 1, .12, .5, 4, { solto: 1 });
   } else {
     por('braseiro', grande ? 7 : 3, .7, 1, 5, { luz: 0xff7a30, luzY: 1.7, forca: 1.5 });
     por('viga', grande ? 5 : 2, 1, .6, 5);
@@ -211,35 +236,39 @@ function semearSala(P, s, S, tema) {
     for (let i = 0, k = 0; i < 80 && k < n; i++) {
       const a = S.n() * 6.283, d = S.entre(R * .6, R), x = f.cx + Math.sin(a) * d, z = f.cz + Math.cos(a) * d;
       if (!livre(x, z, .45, .7)) continue;
-      const it = { t: S.n() < .5 ? 'jarro' : 'barril', x, z, r: .45, rot: S.n() * 6, esc: S.entre(.85, 1.15), y: P.altura(x, z), vivo: 1 };
+      const it = { t: (P.ex && P.ex.quebra || ['jarro', 'barril'])[S.n() < .5 ? 0 : 1], x, z, r: .45, rot: S.n() * 6, esc: S.entre(.85, 1.15), y: P.altura(x, z), vivo: 1 };
       it.ob = P.obstaculo(x, z, .45, { t: 'quebra' });
       s.quebra.push(it); k++;
     }
   }
 }
 
-BT.gerarAndar = function (semente, andar) {
-  const S = new Sorte(semente * 7919 + andar * 104729 + 13), cfg = BT.ANDARES[andar], P = new BT.Plano(semente, andar);
-  P.tema = cfg.tema; P.cfg = cfg;
-  const rec = S.um(RECEITAS[andar]), esp = rec.esp || 62, espelho = S.n() < .5 ? -1 : 1;
-  const oficiais = S.baralha(cfg.oficiais);
+// Sem expedição, monta o Castelo Dobrado, e o sorteio dele não muda: as sementes antigas continuam valendo.
+BT.gerarAndar = function (semente, andar, exp) {
+  const S = new Sorte(semente * 7919 + andar * 104729 + 13), ex = BT.EXPEDICOES[exp] || BT.EXPEDICOES.tsunari, cfg = ex.andares[andar], P = new BT.Plano(semente, andar);
+  P.ex = ex; P.tema = cfg.tema; P.cfg = cfg; P.cai = !!ex.desce && andar > 0;
+  const rec = S.um((ex.receitas || RECEITAS)[andar]), esp = rec.esp || 62, espelho = S.n() < .5 ? -1 : 1;
+  const oficiais = ex.oficiais ? ex.oficiais(semente, andar) : S.baralha(cfg.oficiais);
   let mx = 0; for (const q of rec.s) mx = Math.max(mx, q[0]);
   let nOf = 0;
   rec.s.forEach(([gx, gy, tipo], id) => {
     const R = RAIO[tipo] * S.entre(.95, 1.06), cx = (gx - mx / 2) * esp * espelho + S.entre(-5, 5), cz = -gy * esp + S.entre(-5, 5);
-    const y = tipo === 'arena' ? 6 : tipo === 'entrada' ? 0 : Math.round(S.entre(-2, 3)) * .9 + gy * .8;
+    const y = ex.desce ? 0 : tipo === 'arena' ? 6 : tipo === 'entrada' ? 0 : Math.round(S.entre(-2, 3)) * .9 + gy * .8;
     let f, rot = S.entre(-.3, .3);
     const q = S.n();
     if (tipo === 'arena') f = regular(cx, cz, 14, R, 0);
-    else if (cfg.tema === 'salao') f = q < .62 ? chanfrado(cx, cz, R, R * S.entre(.74, .92), S.entre(2, 4.5), rot) : regular(cx, cz, 6, R * 1.04, rot);
+    else if (cfg.tema === 'esgoto') f = regular(cx, cz, q < .6 ? 12 : 9, R, rot);
+    else if (cfg.tema === 'salao' || cfg.tema === 'galeria') f = q < .62 ? chanfrado(cx, cz, R, R * S.entre(.74, .92), S.entre(2, 4.5), rot) : regular(cx, cz, 6, R * 1.04, rot);
     else f = q < .42 ? regular(cx, cz, 9, R, rot) : q < .72 ? chanfrado(cx, cz, R, R * S.entre(.78, .95), S.entre(4, 8), rot) : regular(cx, cz, 6, R * 1.05, rot);
-    const s = { id, gx, gy, tipo, f, cx, cz, R, rot, y, plat: [], props: [], quebra: [], bocas: [], vizinhas: [], estado: 'bruma', tropa: TROPA[tipo][andar], onda: 0, vista: tipo === 'entrada' };
+    const s = { id, gx, gy, tipo, f, cx, cz, R, rot, y, plat: [], props: [], quebra: [], bocas: [], vizinhas: [], estado: 'bruma', tropa: (ex.tropa && ex.tropa[tipo] || TROPA[tipo])[andar], onda: 0, vista: tipo === 'entrada' };
     P.salas.push(s); P.formas.push(f); f.sala = id;
   });
   rec.l.forEach(([a, b]) => {
     const A = P.salas[a], B = P.salas[b], L = Math.hypot(B.cx - A.cx, B.cz - A.cz), dx = (B.cx - A.cx) / L, dz = (B.cz - A.cz) / L;
     const sai = (f, x, z, ux, uz) => { let m = 1e9; for (const p of f.pl) { const k = p.nx * ux + p.nz * uz; if (k > 1e-4) m = Math.min(m, (p.d - p.nx * x - p.nz * z) / k); } return m; };
     const sa = sai(A.f, A.cx, A.cz, dx, dz), sb = L - sai(B.f, B.cx, B.cz, -dx, -dz);
+    // Descendo: cada passagem leva mais para baixo, sem nunca virar um tobogã.
+    if (ex.desce && !B.posta) { B.posta = 1; const dg = B.gy - A.gy, q = dg > 0 ? S.entre(B.tipo === 'arena' ? 4 : 2.8, B.tipo === 'arena' ? 5 : 4.3) : dg < 0 ? -S.entre(1.4, 2.4) : S.entre(-.6, 1.4), m = (sb - sa - 2.4) * .34; B.y = A.y - lim(q, -m, m); }
     const meia = B.tipo === 'arena' || B.tipo === 'escada' ? 3.6 : 3, nx = -dz * meia, nz = dx * meia;
     const f = planos([[A.cx + nx, A.cz + nz], [B.cx + nx, B.cz + nz], [B.cx - nx, B.cz - nz], [A.cx - nx, A.cz - nz]]);
     const c = { a, b, ax: A.cx, az: A.cz, dx, dz, L, sa, sb, meia, ya: A.y, yb: B.y, f };
@@ -275,8 +304,11 @@ BT.gerarAndar = function (semente, andar) {
     } else if (s.tipo === 'santuario') { s.aoi = { x: s.cx, z: s.cz, y: s.y, fonte: 1 }; P.obstaculo(s.cx, s.cz, 1.7, { t: 'fonte' }); }
     if (s.tipo === 'tambores') {
       s.tambores = [];
+      const saidas = P.corr.filter(q => q.a === s.id || q.b === s.id).map(q => q.a === s.id ? [q.dx, q.dz] : [-q.dx, -q.dz]);
+      const naPassagem = a => { const x = Math.sin(a) * s.R * .66, z = Math.cos(a) * s.R * .66; return saidas.some(([dx, dz]) => x * dx + z * dz > 0 && Math.abs(x * dz - z * dx) < 2.2); };
       for (let i = 0; i < 3; i++) {
-        const a = Math.atan2(s.fx, s.fz) + (i - 1) * 1.35, x = s.cx + Math.sin(a) * s.R * .66, z = s.cz + Math.cos(a) * s.R * .66;
+        let a = Math.atan2(s.fx, s.fz) + (i - 1) * 1.35; for (let k = 1; k < 9 && naPassagem(a); k++) a += (k % 2 ? 1 : -1) * k * .12;
+        const x = s.cx + Math.sin(a) * s.R * .66, z = s.cz + Math.cos(a) * s.R * .66;
         if (Math.hypot(x - s.aoi.x, z - s.aoi.z) < 3) { s.aoi.x = s.cx; s.aoi.z = s.cz; }
         s.tambores.push({ x, z, y: P.altura(x, z), hp: 110, max: 110, rot: a + Math.PI, r: 1.1, ob: P.obstaculo(x, z, 1.1, { t: 'tambor' }) });
         s.props.push({ t: 'vazio', x, z, r: 1.6, solto: 1 });
@@ -319,8 +351,8 @@ BT.gerarNexus = function () {
     const q = A.em(-1.72, 0, 1.42); P.gente.push({ id: 'elfa', x: q[0], y: .34, z: q[2], yaw: A.yaw + .3, acao: 'velas', nome: ['Elfa do Caminho', 'Elf of the Path'] }); P.obstaculo(A.x, A.z, 2.8, { t: 'altar' }); const l = A.em(0, 2.3, -.4); P.luzes.push({ x: l[0], y: l[1], z: l[2], cor: 0xffb46a, f: 1.5, sala: 0 }); }
   for (const n of P.gente) { if (n.y == null) n.y = P.altura(n.x, n.z); if (n.yaw == null) n.yaw = Math.atan2(-n.x, -n.z); P.obstaculo(n.x, n.z, .5, { t: 'npc' }); }
   P.portais = [
-    { id: 'tsunari', x: 0, z: -20.6, ativo: 1, cor: 0x9a5cff, nome: ['Tsunari · Castelo Dobrado', 'Tsunari · The Folded Castle'] },
-    { id: 'velaryn', x: -8, z: -20, cor: 0x4aa8c8, nome: ['Entranhas de Velaryn', 'Depths of Velaryn'] },
+    { id: 'tsunari', x: 0, z: -20.6, ativo: 1, cor: 0x9a5cff, tinta: 'a56bff', nome: ['Tsunari · Castelo Dobrado', 'Tsunari · The Folded Castle'] },
+    { id: 'velaryn', x: -8, z: -20, ativo: 1, cor: 0x4ae0c0, tinta: '5fd0c8', fecho: '2f8a8c', nome: ['Entranhas de Velaryn', 'Depths of Velaryn'] },
     { id: 'volgran', x: 8, z: -20, cor: 0x9fd8ff, nome: ['Inverno de Volgranndur', 'Volgranndur Winter'] }];
   for (const p of P.portais) { p.y = P.altura(p.x, p.z); P.obstaculo(p.x - 2.1, p.z, .5, { t: 'portal' }); P.obstaculo(p.x + 2.1, p.z, .5, { t: 'portal' }); if (!p.ativo) P.obstaculo(p.x, p.z, 1.4, { t: 'portal' }); }
   P.obstaculo(-16.4, 4.6, 2.2, { t: 'forja' }); P.obstaculo(15, 7.6, 1.8, { t: 'barraca' });

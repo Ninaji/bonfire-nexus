@@ -135,7 +135,7 @@ BT.TROPAS = {
   gob: { nome: ['Goblin de Cinza', 'Ash Goblin'], hp: 16, vel: 6.6, raio: .34, dist: 1.5, dano: 3, carga: .42, alc: 1.9, peso: .8, alt: 1.15 },
   lanca: { nome: ['Casca Lanceira', 'Husk Spearman'], hp: 27, vel: 4.7, raio: .42, dist: 2.7, dano: 5, carga: .62, alc: 3.3, peso: 1, alt: 1.8 },
   espada: { nome: ['Casca Espadachim', 'Husk Swordsman'], hp: 32, vel: 5.3, raio: .42, dist: 1.8, dano: 6, carga: .52, alc: 2.5, peso: 1, alt: 1.8 },
-  arco: { nome: ['Casca Arqueira', 'Husk Archer'], hp: 20, vel: 4.4, raio: .42, dist: 11, dano: 6, carga: 1.05, alc: 16, peso: 1, alt: 1.8 },
+  arco: { nome: ['Casca Arqueira', 'Husk Archer'], hp: 20, vel: 4.4, raio: .42, dist: 11, dano: 6, carga: 1.05, alc: 16, peso: 1, alt: 1.8, longe: 1 },
   muro: { nome: ['Casca Muralha', 'Husk Bulwark'], hp: 48, vel: 3.9, raio: .5, dist: 2, dano: 6, carga: .7, alc: 2.6, peso: 1.5, alt: 1.85, escudo: 1 },
   oni: { nome: ['Oni Remendado', 'Patched Oni'], hp: 190, vel: 4.2, raio: .85, dist: 2.9, dano: 13, carga: .86, alc: 3.9, peso: 3, alt: 2.7, firme: 1 },
   guarda: { nome: ['Pena Branca', 'White Feather'], hp: 90, vel: 6.4, raio: .42, dist: 2.4, dano: 11, carga: .34, alc: 3.4, peso: 1.4, alt: 1.8, aliado: 1 }
@@ -276,13 +276,34 @@ BT.MISSOES = {
   cadeia: { nome: ['Mão que não para', 'Relentless'], texto: ['Chegue a {n} acertos seguidos', 'Reach a {n}-hit chain'] }
 };
 
-BT.PERFIL = () => ({ v: 1, brasas: 0, melhorias: {}, heroi: 'campeao', idas: 0, vitorias: 0, melhor: {}, koTotal: 0, lingua: 0, som: .8, musica: .6, viu: {}, mat: {}, forja: {}, ed: 0,
+/* ───────── Expedições ─────────
+   papel: quem faz cada função na luta. O resto do jogo pergunta pela função, nunca pelo nome.
+   Uma expedição nova só acrescenta uma entrada nesta tabela; veja 01c-velaryn.js. */
+BT.EXPEDICOES = {
+  tsunari: {
+    id: 'tsunari', nome: ['Castelo Dobrado', 'The Folded Castle'], curto: ['Tsunari', 'Tsunari'], cor: 'a56bff', andares: BT.ANDARES, kj: 1,
+    papel: { enxame: 'gob', linha: 'lanca', corpo: 'espada', muro: 'muro', bruto: 'oni', aliado: 'guarda', amigo: 'suzume', nome: 'Suzume', hpAmigo: 320 },
+    elenco: ['gob', 'lanca', 'espada', 'arco', 'muro', 'oni', 'guarda', 'suzume', 'dente', 'mascara', 'vigia', 'tambor', 'muda', 'senhor'],
+    retratos: ['suzume', 'guarda', 'dente', 'mascara', 'vigia', 'tambor', 'muda', 'senhor'],
+    falas: {
+      resgate: { quem: ['Suzume, Pena Branca', 'Suzume, White Feather'], txt: ['Aqui! Não deixa eles me fecharem!', "Over here! Don't let them close in on me!"] },
+      reforco: { quem: ['Penas Brancas', 'White Feathers'], txt: ['A vela chamou, nós viemos. Vai na frente!', 'The candle called and we came. Lead the way!'] }
+    }
+  }
+};
+// Texto que a expedição pode trocar: missão, sala ou frase do placar.
+BT.missao = (id, ex) => ex && ex.missoes && ex.missoes[id] || BT.MISSOES[id];
+// Melhor nota por grau. A do Castelo Dobrado continua onde sempre esteve no arquivo salvo.
+BT.melhores = (pf, exp) => exp && exp !== 'tsunari' ? ((pf.outras || (pf.outras = {}))[exp] || (pf.outras[exp] = {})) : pf.melhor;
+
+BT.PERFIL = () => ({ v: 1, exp: 'tsunari', outras: {}, brasas: 0, melhorias: {}, heroi: 'campeao', idas: 0, vitorias: 0, melhor: {}, koTotal: 0, lingua: 0, som: .8, musica: .6, viu: {}, mat: {}, forja: {}, ed: 0,
   ambar: 0, cera: 0, velas: 0, gasto: 0, povo: 'humano', povos: { humano: 0 }, arma: null, armas: {}, compras: {}, sorte: {}, hist: [], restrito: false });
 
-// Nota da expedição: K.O., tempo, dano sofrido e missões. Cada parte vale até 25.
+// Nota da expedição: K.O., tempo, dano sofrido e missões. Cada parte vale até 25. Expedição mais longa traz a própria régua.
+const REGUA = { ko: 1300, tempo: 480, dano: 420 };
 BT.nota = r => {
-  const L = BT.lim;
-  const v = r.venceu ? 1 : 0, partes = [L(r.ko / 1300, 0, 1), v * L(1.6 - r.tempo / 480, 0, 1), v * L(1.15 - r.dano / 420, 0, 1), L(r.missoes / 9, 0, 1)];
+  const L = BT.lim, g = (BT.EXPEDICOES[r.exp] || {}).regua || REGUA;
+  const v = r.venceu ? 1 : 0, partes = [L(r.ko / g.ko, 0, 1), v * L(1.6 - r.tempo / g.tempo, 0, 1), v * L(1.15 - r.dano / g.dano, 0, 1), L(r.missoes / 9, 0, 1)];
   const s = partes.reduce((a, b) => a + b * 25, 0) * (r.venceu ? 1 : .55);
   return { pontos: Math.round(s), letra: s >= 88 ? 'S' : s >= 72 ? 'A' : s >= 52 ? 'B' : s >= 30 ? 'C' : 'D', partes };
 };

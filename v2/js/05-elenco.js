@@ -284,6 +284,6 @@ tipo('lobo', { arma: 'nada', bicho: 1 }, F => {
   F.osso(2).cor(...P); F.em(0, .1, .04); F.bola(.15, .135, .15, 9, 6); F.cor(...C); F.em(0, -.04, .16); F.lofa([[-.045, .05, .1], [.0, .07, .12, 0, .01], [.045, .045, .1, 0, -.01]], 8); F.sai(); F.cor('1c181e'); F.em(0, -.01, .285); F.bola(.026, .02, .02, 6, 4); F.sai(); F.cor(...P); F.dois(s => { F.em(s * .085, .1, -.02, -.15, 0, s * -.2); F.lofa([[0, .055, .035], [.1, .04, .025], [.2, .002, .002]], 6); F.sai(); F.cor(...B); F.em(s * .07, .025, .125, 0, s * .5, s * .25); F.bola(.022, .014, .012, 6, 4); F.sai(); F.cor(...P); tufo(F, [s * .12, .0, .02], [s * .24, -.1, -.08], .07); }); F.sai();
   F.osso(15).cor(...P).curva(F.arco([[0, 0, 0], [.1, .02, -.22], [.3, .03, -.3], [.46, .05, -.16]], 5), u => .05 + .075 * Math.sin(Math.min(1, u * 1.1) * 2.6), 8, { liso: 1 }); F.cor(...C); tufo(F, [.44, .05, -.18], [.56, .08, .0], .085);
 });
-BT.PECAS = { tipo, rosto, tufo, chifre, cabo, curvaL, braco, perna, OURO, BRONZE, ACO, PRETO, CORDA, MADEIRA };
-BT.fazElenco = function (el, quais) { for (const id of quais || Object.keys(E)) { const t = E[id]; if (!el.tipos[id]) el.registra(id, t.faz(), t.cap); } };
+BT.PECAS = { tipo, rosto, tufo, chifre, cabo, curvaL, braco, perna, pernas, bracos, tronco, couraca, saiote, ombreiras, OURO, BRONZE, ACO, PRETO, CORDA, MADEIRA };
+BT.fazElenco = function (el, quais) { for (const id of quais || Object.keys(E)) { const t = E[id]; if (!el.tipos[id]) el.registra(id, t.faz(), t.cap, t.vazado); } };
 })(typeof window !== 'undefined' ? window : globalThis);

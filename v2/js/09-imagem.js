@@ -37,7 +37,7 @@ const SOBE = `uniform sampler2D tA; uniform vec2 uPx; uniform float uF;
 void main(){ vec3 s=texture2D(tA,vU).rgb*4.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?1.:-1.,i==0||i==2?1.:-1.); s+=texture2D(tA,vU+o*uPx).rgb; } s+=2.*(texture2D(tA,vU+vec2(uPx.x,0.)).rgb+texture2D(tA,vU-vec2(uPx.x,0.)).rgb+texture2D(tA,vU+vec2(0.,uPx.y)).rgb+texture2D(tA,vU-vec2(0.,uPx.y)).rgb); gl_FragColor=vec4(s/16.*uF,1.); }`;
 
 const FECHA = PROF + BT.RUIDO + `
-uniform sampler2D tC,tA,tB; uniform mat4 uCW; uniform vec3 uSalas[9]; uniform vec3 uNev,uNevL,uSom,uLuz; uniform float uTempo,uExp,uBrilho,uAO,uDen,uDenL,uBase,uAlt,uAb,uDes,uVer,uFlash,uLin,uTinta,uVin,uSat,uGrao,uFoco,uFocoD,uRecorta; uniform vec2 uPx; uniform vec3 uCorF;
+uniform sampler2D tC,tA,tB; uniform mat4 uCW; uniform vec3 uSalas[9]; uniform vec3 uNev,uNevL,uSom,uLuz; uniform float uTempo,uExp,uBrilho,uAO,uDen,uDenL,uBase,uAlt,uAb,uDes,uVer,uFlash,uLin,uTinta,uVin,uSat,uGrao,uFoco,uFocoD,uRecorta,uFun,uLonge; uniform vec2 uPx; uniform vec3 uCorF;
 vec3 aces(vec3 c){ c*=.62/.6; c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c; vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.432951)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
 void main(){
   vec2 q=vU-.5; float r2=dot(q,q); vec3 c;
@@ -47,9 +47,9 @@ void main(){
   float ao=texture2D(tA,vU).x; float L=dot(c,vec3(.3,.55,.15)); c*=mix(vec3(1.),mix(vec3(.16,.12,.24),vec3(1.),ao),uAO*(1.-smoothstep(.7,2.4,L)));
   if(d<.99999){
     vec3 V=vec3((vU*2.-1.)*uTan*z,-z),P=(uCW*vec4(V,1.)).xyz,C=uCW[3].xyz; float D=length(P-C);
-    float a=(C.y-uBase)/uAlt,b=max((P.y-uBase)/uAlt,-2.2),k=b-a,m=(abs(k)<.01?exp(-a):(exp(-a)-exp(-b))/k)*D;
+    float a=(C.y-uBase)/uAlt,b=max((P.y-uBase)/uAlt,uFun),k=b-a,m=(abs(k)<.01?exp(-a):(exp(-a)-exp(-b))/k)*D;
     float l=0.; for(int i=0;i<9;i++){ float e=distance(P.xz,uSalas[i].xy); l=max(l,smoothstep(e-3.,e+3.,uSalas[i].z)); }
-    float n=ruido(vec3(P.x*.24+uTempo*.16,P.y*.3-uTempo*.05,P.z*.24+uTempo*.08))*.62+ruido(vec3(P.x*.66-uTempo*.12,P.y*.7,P.z*.66+uTempo*.2))*.38; n=smoothstep(.24,.78,n);
+    float n=ruido(vec3(P.x*.24+uTempo*.16,P.y*.3-uTempo*.05,P.z*.24+uTempo*.08))*.62+ruido(vec3(P.x*.66-uTempo*.12,P.y*.7,P.z*.66+uTempo*.2))*.38; n=mix(smoothstep(.24,.78,n),.5,uLonge*smoothstep(26.,80.,D));
     float f=1.-exp(-m*mix(uDen,uDenL,l)*(.12+n*1.65)); c=mix(c,mix(uNev,uNevL,l)*(.72+n*.55),clamp(f,0.,mix(.86,.7,l)));
   }
   c+=texture2D(tB,vU).rgb*uBrilho; c*=uExp;
@@ -70,7 +70,7 @@ BT.Imagem = class {
     this.fsq = new T.Mesh(new T.BufferGeometry(), null); this.fsq.geometry.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.fsq.geometry.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); this.fsq.frustumCulled = false; this.camF = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cf = new T.Scene(); this.cf.add(this.fsq);
     const pr = { uTan: v(new T.Vector2()), uNF: v(new T.Vector2()), uRes: v(new T.Vector2()), tD: v(null) };
     this.pAO = passe(AO, Object.assign({ uPx: v(new T.Vector2()) }, pr)); this.pAB = passe(AOB, { tA: v(null), uPx: v(new T.Vector2()) }); this.pD = passe(DESCE, { tA: v(null), uPx: v(new T.Vector2()), uPri: v(0) }); this.pS = passe(SOBE, { tA: v(null), uPx: v(new T.Vector2()), uF: v(1) }, { blending: T.AdditiveBlending, transparent: true });
-    this.u = Object.assign({ tC: v(null), tA: v(null), tB: v(null), uCW: v(this.cam.matrixWorld), uSalas: v(Array.from({ length: 9 }, () => new T.Vector3(1e4, 1e4, 0))), uNev: v(cor('4b4180')), uNevL: v(cor('9fc4e8')), uSom: v(new T.Vector3(.95, .96, 1.1)), uLuz: v(new T.Vector3(1.05, 1.0, .95)), uTempo: v(0), uExp: v(1.15), uBrilho: v(.55), uAO: v(1), uDen: v(.05), uDenL: v(.012), uBase: v(0), uAlt: v(.75), uAb: v(0), uDes: v(0), uVer: v(0), uFlash: v(0), uLin: v(0), uTinta: v(0), uVin: v(.62), uSat: v(1.12), uGrao: v(.016), uFoco: v(0), uFocoD: v(8), uRecorta: v(0), uPx: v(new T.Vector2()), uCorF: v(cor('d8402a')) }, pr);
+    this.u = Object.assign({ tC: v(null), tA: v(null), tB: v(null), uCW: v(this.cam.matrixWorld), uSalas: v(Array.from({ length: 9 }, () => new T.Vector3(1e4, 1e4, 0))), uNev: v(cor('4b4180')), uNevL: v(cor('9fc4e8')), uSom: v(new T.Vector3(.95, .96, 1.1)), uLuz: v(new T.Vector3(1.05, 1.0, .95)), uTempo: v(0), uExp: v(1.15), uBrilho: v(.55), uAO: v(1), uDen: v(.05), uDenL: v(.012), uBase: v(0), uAlt: v(.75), uAb: v(0), uDes: v(0), uVer: v(0), uFlash: v(0), uLin: v(0), uTinta: v(0), uVin: v(.62), uSat: v(1.12), uGrao: v(.016), uFoco: v(0), uFocoD: v(8), uRecorta: v(0), uFun: v(-2.2), uLonge: v(0), uPx: v(new T.Vector2()), uCorF: v(cor('d8402a')) }, pr);
     this.pF = passe(FECHA, this.u);
     // Luzes: lua com sombra, céu e chão, lanternas mais próximas e um clarão para os golpes.
     const s = this.sol = new T.DirectionalLight(0xffffff, 2.4); s.castShadow = true; const m = this.q > 1 ? 2048 : 1024; s.shadow.mapSize.set(m, m); this.raioS = 25; Object.assign(s.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 110 }); s.shadow.bias = -.0005; s.shadow.normalBias = .045; s.shadow.radius = 2.2; this.cena.add(s, s.target);
@@ -92,7 +92,7 @@ BT.Imagem = class {
   tema(tm, cen, luzes) {
     const c = this.cena; this.tm = tm; this.cen = cen; this.fontes = luzes || []; for (const l of this.lamp) { l.userData.a = null; l.userData.f = 0; l.intensity = 0; } this.limpo = tm.negra ? 1 : 0;
     this.sol.color.set('#' + tm.luz); this.dir = new T.Vector3(...tm.dir).normalize(); this.ceu.color.set('#' + tm.ceu); this.ceu.groundColor.set('#' + tm.chao); c.fog.color.set('#' + tm.nev); this.fogA = cor(tm.nev); this.fogB = cor(tm.baixoL || tm.baixo).lerp(cor(tm.meioL || tm.meio), .55);
-    this.u.uNev.value.copy(cor(tm.nev)).multiplyScalar(tm.nevF || .8); this.u.uNevL.value.copy(cor(tm.baixoL || tm.baixo)).lerp(cor(tm.meioL || tm.meio), .4).multiplyScalar(.62); const q = tm.grade || {}; this.u.uSom.value.set(...(q.som || [.92, .95, 1.12])); this.u.uLuz.value.set(...(q.luz || [1.06, 1.0, .94])); this.u.uExp.value = q.exp || 1.42; this.u.uSat.value = q.sat || 1.12;
+    this.u.uNev.value.copy(cor(tm.nev)).multiplyScalar(tm.nevF || .8); this.u.uNevL.value.copy(cor(tm.baixoL || tm.baixo)).lerp(cor(tm.meioL || tm.meio), .4).multiplyScalar(.62); const q = tm.grade || {}; this.u.uSom.value.set(...(q.som || [.92, .95, 1.12])); this.u.uLuz.value.set(...(q.luz || [1.06, 1.0, .94])); this.u.uExp.value = q.exp || 1.42; this.u.uFun.value = tm.fundoB == null ? -2.2 : tm.fundoB; this.u.uLonge.value = tm.longe || 0; this.u.uSat.value = q.sat || 1.12;
     this.u.uSalas.value.forEach((s, i) => { const r = cen.P.salas[i]; r ? s.set(r.cx, r.cz, 0) : s.set(1e4, 1e4, 0); });
     if (this.amb) this.amb.dispose(); const pm = new T.PMREMGenerator(this.r), e = new T.Scene(), pai = cen.dome.parent; e.add(cen.dome);
     const lz = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: new T.Color(5.5, 2.6, .9) })); for (const [x, y, z, s] of [[9, 1.4, 3, 2], [-8, 1.6, -5, 2], [3, 1.2, -9, 1.6], [-4, 2, 9, 1.8]]) { const m = lz.clone(); m.position.set(x, y, z); m.scale.setScalar(s); e.add(m); } const ch = new T.Mesh(new T.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: cor(tm.chao).multiplyScalar(.5) })); ch.position.y = -2; e.add(ch);

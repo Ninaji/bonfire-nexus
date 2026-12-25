@@ -65,7 +65,7 @@ function golpe(P, s, w, m, base, C) {
 let SPIN = NP; // giro do corpo inteiro, guardado fora da mistura
 
 BT.Boneco = class {
-  constructor(id, tipo, corpo, povo) { this.tipo = tipo; this.corpo = corpo || tipo; this.povo = povo || null; this.escP = povo && BT.TRACOS[povo] && BT.TRACOS[povo].esc || 1; this.T = BT.TIPOS[tipo]; this.m = Object.assign({ par: 0 }, this.T.m); this.G = GUARDA[this.T.iai ? 'iai' : this.T.arma] || GUARDA.nada; this.m.par = this.G.par; this.P = new Float32Array(NP + 1); this.P0 = new Float32Array(NP + 1); this.fase = (id * 1.7) % TAU; this.ang = 0; this.ac = null; this.novo = true; this.sem = (id * .618) % 1; this.off = -1; this.bal = 0; this.mx = 0; this.mz = 0; this.alt = this.m.c + this.m.n + this.m.p; this.C = [0, this.alt + this.m.w + this.m.k * .5 - .02, .04]; }
+  constructor(id, tipo, corpo, povo) { if (BT.TIPOS[tipo].quad) return new BT.Quadrupede(id, tipo, corpo); this.tipo = tipo; this.corpo = corpo || tipo; this.povo = povo || null; this.escP = povo && BT.TRACOS[povo] && BT.TRACOS[povo].esc || 1; this.T = BT.TIPOS[tipo]; this.m = Object.assign({ par: 0 }, this.T.m); this.G = GUARDA[this.T.iai ? 'iai' : this.T.arma] || GUARDA.nada; this.m.par = this.G.par; this.P = new Float32Array(NP + 1); this.P0 = new Float32Array(NP + 1); this.fase = (id * 1.7) % TAU; this.ang = 0; this.ac = null; this.novo = true; this.sem = (id * .618) % 1; this.off = -1; this.bal = 0; this.mx = 0; this.mz = 0; this.alt = this.m.c + this.m.n + this.m.p; this.C = [0, this.alt + this.m.w + this.m.k * .5 - .02, .04]; }
   // Andar, correr e esperar, com a guarda da arma.
   base(P, dt, vx, vz, yaw, t, o) {
     const m = this.m, v = Math.hypot(vx, vz), esc = m.esc, run = lim(v / 5.2, 0, 1), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -79,7 +79,7 @@ BT.Boneco = class {
     const reto = this.T.trupe, pe = (i, k, f) => { const c = Math.cos(p + k), s = Math.sin(p + k), lv = Math.max(0, -s); if (reto) { P[i] = f * m.q; P[i + 1] = m.p; P[i + 2] = f * .012; P[i + 3] = 0; return; } P[i] = f * mist(.15, .1, run) + mx * A * c; P[i + 1] = m.p + lv * Hh; P[i + 2] = mist(f < 0 ? .12 : -.14, .0, Math.min(1, v)) + mz * A * c; P[i + 3] = lv * (-.75 * c + .25) * run + (v < .4 && f > 0 ? .1 : 0); };
     pe(FR, 0, -1); pe(FL, PI, 1);
     const cs = Math.cos(p), c2 = Math.cos(p * 2);
-    P[QX] = 0; P[QY] = reto ? .043 + re * .002 : -.035 - .02 * run - c2 * .032 * run + re * .006 - (this.T.arma === 'kama' ? .1 : 0); P[QZ] = 0; P[QT] = g.ct * .4 * (1 - run) + cs * .2 * run * mz; P[QP] = run * .1 * mz; P[QR] = -mx * run * .06;
+    P[QX] = 0; P[QY] = reto ? .043 + re * .002 : -.035 - .02 * run - c2 * .032 * run + re * .006 - (this.T.arma === 'kama' ? .1 : this.G.baixa || 0); P[QZ] = 0; P[QT] = g.ct * .4 * (1 - run) + cs * .2 * run * mz; P[QP] = run * .1 * mz; P[QR] = -mx * run * .06;
     P[CT] = mist(g.ct, r.ct, run) - cs * .16 * run * mz; P[CP] = mist(g.cp, r.cp, run) * (mz < -.2 ? .4 : 1) + re * .014; P[CR] = -mx * run * .1; P[HP] = -P[CP] * .5 + re * .012; P[HT] = 0; P[HR] = 0; P[CX] = Math.sin(t * 2.3 + this.sem * 20) * .06 + Math.sin(p) * .1 * run;
     P[GR + 1] += re * .012 + Math.abs(cs) * .03 * run; P[GL + 1] += re * .012 + Math.abs(cs) * .03 * run;
     if (!P[LW] && !this.G.par) { P[GL + 2] += cs * .26 * run; P[GL + 1] += Math.max(0, cs) * .12 * run; }
@@ -123,13 +123,16 @@ BT.Boneco = class {
       alvo.set(bs); const bate = e.of ? e.g && e.g.anim : BATE[T_.arma];
       if (est === 'carrega' && bate) {
         const u = e.t / (e.of ? e.g.carga : e.dur || q1(e));
-        if (T_.arma === 'arco') { const d = suave(lim(u * 1.5, 0, 1)); p3(alvo, GL, [.16, this.C[1] + .1, .55]); p3(alvo, DL, [-.05, 1, .04]); p3(alvo, EL, [1, 0, -.1]); p3(alvo, GR, [mist(.1, -.16, d), this.C[1] + .13, mist(.45, -.02, d)]); alvo[CT] = -.95; alvo[QT] = -.5; alvo[HT] = 0; k = 18; }
+        if (this.G.mira && !(e.g && !e.g.joga)) { this.G.mira(alvo, u, this.C); this.oca = 0; k = u > .8 ? 26 : 14; }
+        else if (T_.arma === 'arco') { const d = suave(lim(u * 1.5, 0, 1)); p3(alvo, GL, [.16, this.C[1] + .1, .55]); p3(alvo, DL, [-.05, 1, .04]); p3(alvo, EL, [1, 0, -.1]); p3(alvo, GR, [mist(.1, -.16, d), this.C[1] + .13, mist(.45, -.02, d)]); alvo[CT] = -.95; alvo[QT] = -.5; alvo[HT] = 0; k = 18; }
         else if (bate[0]) { const s = bate[0]; golpe(alvo, s, -.05 - .06 * u, m, bs, this.C); if (s.k === 'g') this.giro = -.5 * suave(u); alvo[LO] = this.G.lo || 0; k = u > .8 ? 30 : 15; alvo[CX] = bs[CX]; if (e.g && e.g.pula && u > .5) { alvo[FR + 1] = .4; alvo[FL + 1] = .3; alvo[FR + 2] = .2; alvo[FL + 2] = -.2; } if (e.alto) alvo[QY] += .05; }
       } else if ((est === 'bate' || est === 'recupera') && bate) {
         const tb = est === 'bate' ? e.t : e.of ? .16 + e.t : e.t, T1 = e.of ? .13 : .09, T2 = e.of ? .16 + e.g.rec * .55 : .3;
-        if (T_.arma === 'arco') { if (tb < .25) { p3(alvo, GL, [.16, this.C[1] + .1, .55]); p3(alvo, DL, [-.05, .95, .3]); p3(alvo, EL, [1, 0, -.1]); p3(alvo, GR, [-.4, this.C[1] + .1, -.1]); alvo[CT] = -.95; alvo[QT] = -.5; } }
+        if (this.G.larga && !(e.g && !e.g.joga)) { this.oca = T_.arma === 'frasco' && tb < .55 ? 1 : 0; if (tb < .3) { this.G.larga(alvo, tb, this.C); k = 40; } }
+        else if (T_.arma === 'arco') { if (tb < .25) { p3(alvo, GL, [.16, this.C[1] + .1, .55]); p3(alvo, DL, [-.05, .95, .3]); p3(alvo, EL, [1, 0, -.1]); p3(alvo, GR, [-.4, this.C[1] + .1, -.1]); alvo[CT] = -.95; alvo[QT] = -.5; } }
         else if (tb < T2 && bate[0]) { const s = bate[0], u = lim(tb / T1, 0, 1); golpe(alvo, s, u + (tb > T1 ? .06 : 0), m, bs, this.C); if (s.k === 'g') this.giro = TAU * s.v * (1 - Math.pow(1 - lim(tb / .3, 0, 1), 2)); alvo[LO] = this.G.lo || 0; alvo[CX] = bs[CX]; k = 60; }
-      } else if (est === 'tonto') { const u = 1 - suave(e.t / (e.tt || .4)), s = e.id % 2 ? 1 : -1; alvo[CP] = -.5 * u + .1; alvo[CT] = s * .55 * u; alvo[HP] = .5 * u; alvo[CR] = s * .2 * u; alvo[QY] -= .1 * u; p3(alvo, GR, [-.48, 1.12 + .2 * u, .12]); p3(alvo, GL, [.48, 1.12 + .2 * u, .1]); alvo[LW] = 0; k = 30; }
+      } else if (est === 'sopra' && bate && bate[0]) { const s = bate[0], w = e.t * 8.5; if (s.k === 'g') { p3(alvo, GR, [-.1 + Math.sin(w) * .16, this.C[1] + .66, .1 + Math.cos(w) * .16]); p3(alvo, DR, [Math.sin(w), .1, Math.cos(w)]); p3(alvo, ER, [0, 1, 0]); p3(alvo, GL, [.5, this.C[1] - .05, .1]); alvo[LW] = 0; alvo[CT] = Math.sin(w) * .22; alvo[CR] = Math.cos(w) * .08; alvo[CP] = -.06; k = 60; } else { golpe(alvo, s, .92 + Math.sin(e.t * 46) * .02, m, bs, this.C); alvo[CP] += .1; k = 40; } }
+      else if (est === 'tonto') { const u = 1 - suave(e.t / (e.tt || .4)), s = e.id % 2 ? 1 : -1; alvo[CP] = -.5 * u + .1; alvo[CT] = s * .55 * u; alvo[HP] = .5 * u; alvo[CR] = s * .2 * u; alvo[QY] -= .1 * u; p3(alvo, GR, [-.48, 1.12 + .2 * u, .12]); p3(alvo, GL, [.48, 1.12 + .2 * u, .1]); alvo[LW] = 0; k = 30; }
       else if (est === 'voo' || est === 'caido') { alvo[LW] = 0; alvo[CP] = -.35; alvo[HP] = -.2; p3(alvo, GR, [-.52, 1.55, .1 + .2 * Math.sin(t * 9 + this.sem * 9)]); p3(alvo, DR, [-.6, .5, .3]); p3(alvo, GL, [.5, 1.5, -.05]); p3(alvo, FR, [-.2, .24, .3]); p3(alvo, FL, [.22, .12, -.16]); alvo[FRP] = .5; alvo[FLP] = .6; k = 12; }
       else if (est === 'entra' || est === 'fase') { const u = suave(lim(e.t / .45, 0, 1)); golpe(t2, { k: 'c', p: 82, de: 150, ate: 0, arma: 3 }, 0, m, bs, this.C); mix(alvo, bs, t2, u); if (!m.par) { alvo[LW] = 0; p3(alvo, GL, [.6, 1.4, .2]); } alvo[CP] = -.3 * u; alvo[HP] = -.2 * u; p3(alvo, FR, [-.26, m.p, .1]); p3(alvo, FL, [.28, m.p, -.1]); alvo[QY] = -.12; alvo[CX] = Math.sin(t * 20) * .05; k = 9; }
       else if (est === 'guarda') { p3(alvo, GR, [-.28, this.C[1], .4]); p3(alvo, DR, [1, .3, .1]); p3(alvo, ER, [0, .2, 1]); alvo[LW] = 0; p3(alvo, GL, [.4, this.C[1] + .06, .34]); alvo[CT] = 0; alvo[QY] -= .1; k = 26; }
@@ -151,11 +154,13 @@ BT.Boneco = class {
     const hR = [P[QX] - R9[0] * m.q - R9[1] * .03, Yq - R9[3] * m.q - R9[4] * .03, P[QZ] - R9[6] * m.q - R9[7] * .03], hL = [P[QX] + R9[0] * m.q - R9[1] * .03, Yq + R9[3] * m.q - R9[4] * .03, P[QZ] + R9[6] * m.q - R9[7] * .03];
     rot(R9, P[CT], P[CP], P[CR]); poe(1, R9, cx, cy, cz); const k = m.k * .84, sR = [cx - R9[0] * m.o + R9[1] * k, cy - R9[3] * m.o + R9[4] * k, cz - R9[6] * m.o + R9[7] * k], sL = [cx + R9[0] * m.o + R9[1] * k, cy + R9[3] * m.o + R9[4] * k, cz + R9[6] * m.o + R9[7] * k], nk = m.k + .01, nx = cx + R9[1] * nk, ny = cy + R9[4] * nk, nz = cz + R9[7] * nk;
     if (T_.asas) { const ab = e && (e.alto > .1 || e.est === 'entra' || e.est === 'carrega') ? 1 : .25, fl = Math.sin(t * (ab > .5 ? 11 : 2.2)) * (ab > .5 ? .5 : .1); this.bal += (ab - this.bal) * .12; const a = this.bal; for (const [b, s] of [[14, 1], [15, -1]]) { const w = [R9[0] * s * .1 + R9[1] * .36 - R9[2] * .16, R9[3] * s * .1 + R9[4] * .36 - R9[5] * .16, R9[6] * s * .1 + R9[7] * .36 - R9[8] * .16]; rot(r2, P[CT] + s * mist(1.15, .15, a), P[CP] * .6, s * (mist(-.75, .25, a) + fl)); poe(b, r2, cx + w[0], cy + w[1], cz + w[2]); } }
+    else if (T_.cauda) { const y = P[QT] + Math.sin(t * 2.4 + this.sem * 9) * .2 + P[CX] * 2.4; rot(r2, y, .1 + P[CP] * .75 + Math.sin(t * 1.7 + this.sem * 5) * .05, 0); poe(15, r2, P[QX] - Math.sin(P[QT]) * .08, Yq + .02, P[QZ] - Math.cos(P[QT]) * .08); }
     else { const bx = -R9[2] * .17 + R9[1] * .3, by = -R9[5] * .17 + R9[4] * .3, bz = -R9[8] * .17 + R9[7] * .3; rot(r2, P[CT] * .9, P[CP] * .8 - .04, P[CR] + P[CX]); poe(15, r2, cx + bx, cy + by, cz + bz); }
     rot(R9, P[CT] * .3 + P[HT], P[HP] + P[CP] * .45, P[HR]); poe(2, R9, nx, ny, nz);
     // Braços e armas
     const l2 = m.a + .05; ik(sR, [P[GR], P[GR + 1], P[GR + 2]], m.b, l2, -.55, -.75, -.45, false); limb(3, sR, J, -Q[0], -Q[1], -Q[2]); limb(4, J, F_, -Q[0], -Q[1], -Q[2]); const hx = F_[0], hy = F_[1], hz = F_[2];
     eixo(13, hx, hy, hz, P[DR], P[DR + 1], P[DR + 2], P[ER], P[ER + 1], P[ER + 2]);
+    if (this.oca) for (let i = 156; i < 168; i++) if (i % 4 !== 3) B[i] = 0;
     let lx = P[GL], ly = P[GL + 1], lz = P[GL + 2]; const w = P[LW]; if (w > .01) { const v = B[13 * 12 + 1] * P[LO], u = B[13 * 12 + 5] * P[LO], q = B[13 * 12 + 9] * P[LO]; lx += (hx + v - lx) * w; ly += (hy + u - ly) * w; lz += (hz + q - lz) * w; }
     ik(sL, [lx, ly, lz], m.b, l2, .55, -.75, -.45, false); limb(5, sL, J, -Q[0], -Q[1], -Q[2]); limb(6, J, F_, -Q[0], -Q[1], -Q[2]);
     if (!T_.asas) eixo(14, F_[0], F_[1], F_[2], P[DL], P[DL + 1], P[DL + 2], P[EL], P[EL + 1], P[EL + 2]);
@@ -202,7 +207,7 @@ function raiz(D, o, x, y, z, yaw, s, ang, e, alt) {
   }
   for (let b = 0; b < 16; b++) { const i = b * 12, k = o + i; for (let j = 0; j < 4; j++) { const p = B[i + j], q = B[i + 4 + j], w = B[i + 8 + j], f = j === 3; D[k + j] = r00 * p + r01 * q + r02 * w + (f ? tx : 0); D[k + 4 + j] = r10 * p + r11 * q + r12 * w + (f ? ty : 0); D[k + 8 + j] = r20 * p + r21 * q + r22 * w + (f ? tz : 0); } }
 }
-BT.POSE = { QX, QY, QZ, QP, QT, QR, CP, CT, CR, HP, HT, HR, GR, DR, ER, GL, DL, EL, FR, FL, LW, LO, CX, p3 };
+BT.POSE = { QX, QY, QZ, QP, QT, QR, CP, CT, CR, HP, HT, HR, GR, DR, ER, GL, DL, EL, FR, FL, LW, LO, CX, p3, GUARDA, BATE, c, pt, rot, ik, base3, B, J, F_, Q };
 
 /* ───────── Pano: capas e fitas com peso, uma malha só ───────── */
 BT.Pano = class {

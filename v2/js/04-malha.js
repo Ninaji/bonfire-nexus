@@ -112,6 +112,16 @@ BT.Forma = class {
     for (let i = 0; i < f.a.length; i++) this.a.push(f.a[i]);
     return this;
   }
+  // Como cola, mas dentro da posição atual da forma (respeita em/sai).
+  gruda(f, x, y, z, ry, s, tom) {
+    const M = new T.Matrix4().compose(new T.Vector3(x || 0, y || 0, z || 0), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), ry || 0), new T.Vector3(s || 1, s || 1, s || 1)).premultiply(this.M), e = M.elements, P = f.p, N = f.n, w = tom || 1;
+    for (let i = 0; i < P.length; i += 3) {
+      const a = P[i], b = P[i + 1], c = P[i + 2], g = N[i], h = N[i + 1], k = N[i + 2], X = e[0] * g + e[4] * h + e[8] * k, Y = e[1] * g + e[5] * h + e[9] * k, Z = e[2] * g + e[6] * h + e[10] * k, l = Math.hypot(X, Y, Z) || 1;
+      this.p.push(e[0] * a + e[4] * b + e[8] * c + e[12], e[1] * a + e[5] * b + e[9] * c + e[13], e[2] * a + e[6] * b + e[10] * c + e[14]); this.n.push(X / l, Y / l, Z / l); this.c.push(f.c[i] * w, f.c[i + 1] * w, f.c[i + 2] * w);
+    }
+    for (let i = 0; i < f.a.length; i++) this.a.push(f.a[i]);
+    return this;
+  }
   geo(G_) {
     const g = G_ || new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('aux', new T.Float32BufferAttribute(this.a, 4)); if (this.u) g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2));
@@ -133,7 +143,7 @@ BT.Elenco = class {
   constructor(cena, max) {
     this.cena = cena; this.max = max || 192; this.w = 54; this.dados = new Float32Array(this.w * 4 * this.max);
     this.tex = new T.DataTexture(this.dados, this.w, this.max, T.RGBAFormat, T.FloatType); this.tex.needsUpdate = true;
-    this.un = { uOssos: { value: this.tex }, uBorda: { value: new T.Color(.62, .74, 1.25) }, uFrente: { value: new T.Color(.62, .66, .86) }, uDisso: { value: new T.Color(.75, .3, 1.4) }, uTempo: { value: 0 }, uHol: { value: new T.Vector4(0, 0, 0, 0) }, uHolR: { value: 2 } };
+    this.un = { uOssos: { value: this.tex }, uBorda: { value: new T.Color(.62, .74, 1.25) }, uFrente: { value: new T.Color(.62, .66, .86) }, uDisso: { value: new T.Color(.75, .3, 1.4) }, uTempo: { value: 0 }, uHol: { value: new T.Vector4(0, 0, 0, 0) }, uHolR: { value: 2 }, uVao: { value: new T.Vector4(0, 0, 0, 0) } };
     this.tipos = {}; this.n = 0;
     const m = this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
     m.onBeforeCompile = s => {
@@ -165,10 +175,20 @@ BT.Elenco = class {
   }
   // O mesmo material, com uma folha de pintura por cima da cor das faces.
   pintado(tela) { if (!this.matP) { const m = this.matP = this.mat.clone(); m.map = tela; m.onBeforeCompile = this.mat.onBeforeCompile; } return this.matP; }
-  registra(id, forma, cap) {
+  // Para corpo muito grande: o que fica entre a câmera e quem joga se pontilha. uVao guarda o ponto e a abertura.
+  vazado() {
+    if (!this.matV) {
+      const m = this.matV = this.mat.clone(), base = this.mat.onBeforeCompile; m.onBeforeCompile = s => {
+        base(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uVao;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          if(uVao.w>.01){ vec3 hv=(viewMatrix*vec4(uVao.xyz,1.)).xyz,fv=-vViewPosition; float ret=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584)))),hl=length(hv),al=dot(fv,hv/hl); if(al<hl-.7&&al>0.&&ret>smoothstep(.5,1.,length(fv-hv/hl*al)/(mix(.6,1.8,al/hl)*uVao.w))) discard; }`);
+      };
+    }
+    return this.matV;
+  }
+  registra(id, forma, cap, vazado) {
     const g = forma.geo(new T.InstancedBufferGeometry()); cap = cap || 8;
     g.setAttribute('iA', new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage)); g.setAttribute('iB', new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage)); g.instanceCount = 0;
-    const m = new T.Mesh(g, forma.tela ? this.pintado(forma.tela) : this.mat); m.customDepthMaterial = this.prof; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.cena.add(m);
+    const m = new T.Mesh(g, forma.tela ? this.pintado(forma.tela) : vazado ? this.vazado() : this.mat); m.customDepthMaterial = this.prof; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.cena.add(m);
     this.tipos[id] = { g, m, cap, k: 0, A: g.attributes.iA, B: g.attributes.iB, tris: forma.p.length / 9 };
   }
   inicio() { this.n = 0; for (const t in this.tipos) this.tipos[t].k = 0; }

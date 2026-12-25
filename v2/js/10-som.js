@@ -85,8 +85,12 @@ const TEMAS = {
   tenso: { vol: 1.2, bpm: 84, ac: [0, 0, 1, 0], ko: ['0-------------1-', '----------------', '1---------0-----', '------------3---'], fl: ['----------------', '----------------', '5-----------6---', '5---------------'], tk: ['D---------d-D---', 'D-----------k-k-'] }
 };
 
+// Raiz do acorde: usa a gravação mais próxima e corrige a altura na velocidade.
+const RAIZES = [-5, -4, -2, 0, 1], raiz = r => { const b = RAIZES.reduce((a, q) => Math.abs(q - r) < Math.abs(a - r) ? q : a); return [b, b === r ? 1 : Math.pow(2, (r - b) / 12)]; };
+BT.REPERTORIO = {}; // id da expedição → { temas, troca(k), ev, fundo, faz*(som), quadro(som, dt) }
+
 BT.Som = class {
-  constructor(pf, ctx) { this.pf = pf; this.b = {}; this.ult = {}; this.est = 'calmo'; this.vai = null; this.int = 0; this.alvo = 0; this.passo = 0; this.barra = 0; this.prox = 0; this.ouv = { x: 0, z: 0, yaw: 0 }; this.mudo = false; if (ctx) this.monta(ctx); }
+  constructor(pf, ctx) { this.pf = pf; this.b = {}; this.ult = {}; this.est = 'calmo'; this.temas = TEMAS; this.lu = null; this.vai = null; this.int = 0; this.alvo = 0; this.passo = 0; this.barra = 0; this.prox = 0; this.ouv = { x: 0, z: 0, yaw: 0 }; this.mudo = false; if (ctx) this.monta(ctx); }
   // O navegador só deixa tocar depois de um clique ou tecla.
   liga() { this.acordado = true; if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; } const A = G.AudioContext || G.webkitAudioContext; if (!A) return; try { this.monta(new A({ latencyHint: 'interactive' })); } catch (e) { this.ctx = null; } }
   monta(c) {
@@ -100,6 +104,14 @@ BT.Som = class {
   }
   // Durante a carga: calcula tudo antes do primeiro clique, com o som ainda adormecido.
   prepara() { if (this.ctx) return; const A = G.AudioContext || G.webkitAudioContext; if (!A) return; try { this.monta(new A({ latencyHint: 'interactive' })); } catch (e) { this.ctx = null; } }
+  // Outra expedição, outro repertório: temas, instrumentos e sons próprios. Os que faltam são calculados aos poucos.
+  lugar(id, tema) {
+    const L = id && BT.REPERTORIO[id] || null; if (L !== this.lu) { this.lu = L; this.temas = L ? Object.assign({}, TEMAS, L.temas) : TEMAS; }
+    if (L && this.ctx && !L.prontos.has(this.ctx)) { L.prontos.add(this.ctx); const a = this.fila, b = L.faz(this); this.fila = (function* () { if (a) yield* a; yield* b; })(); }
+    this.tema = tema || null; this.fundo(L && L.fundo[tema]);
+  }
+  // Som de fundo que não para: cachoeira, água corrente. O laço troca de volume com suavidade.
+  fundo(q) { if (!this.ctx) return; this.querFundo = q || null; const c = this.ctx, t = c.currentTime, L = this.b.cachoeira, f = this.fun; if (q && !f && L) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[0]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.fx); s.start(); this.fun = { s, g }; } const n = this.fun; if (n) { n.g.gain.setTargetAtTime(q ? q[0] : 0, t, .8); if (q) n.s.playbackRate.setTargetAtTime(q[1], t, .4); else { try { n.s.stop(t + 5); } catch (e) { /* já parou */ } this.fun = null; } } }
   passoDeFila(ms) { if (!this.fila) return false; const t0 = performance.now(); while (performance.now() - t0 < ms) if (this.fila.next().done) { this.fila = null; return false; } return true; }
   dorme(s) { if (!this.ctx) return; (s ? this.ctx.suspend() : this.acordado ? this.ctx.resume() : Promise.resolve()).catch(() => {}); }
   ajusta() { if (!this.ctx) return; const t = this.ctx.currentTime, v = this.mudo ? 0 : 1; this.fx.gain.setTargetAtTime(this.pf.som * .9 * v, t, .03); this.rf.gain.setTargetAtTime(this.pf.som * v, t, .03); this.mu.gain.setTargetAtTime(this.pf.musica * .62 * v, t, .05); this.rm.gain.setTargetAtTime(this.pf.musica * .62 * v, t, .05); }
@@ -111,7 +123,7 @@ BT.Som = class {
     for (const s of [-5, -4, -2, 0, 1]) { const n = S_(.42), d = corda(n, HZ(s) / 2 * 2, { br: .3, dur: .8, pos: .25 }); let a = 0; for (let i = 0; i < n; i++) { a += HZ(s) / 2 / SR; d[i] = d[i] * .75 + sen(TAU * a) * .42 * exp(-i / SR * 5) + sen(TAU * a * 2) * .3 * exp(-i / SR * 7); } poe('bx' + s, nivela(aperta(d, 2.6), .7)); yield; } this.pronto = true; }
   // Um som: v volume, r velocidade, p lado, w quanto vai para a sala.
   toca(k, o) {
-    const L = this.b[k]; if (!L || !this.ctx || o && (o.v !== o.v || o.t !== o.t || o.p !== o.p)) return; o = o || {}; const c = this.ctx, t = o.t || c.currentTime, s = c.createBufferSource(), gn = c.createGain(); s.buffer = o.i == null ? L[rnd() * L.length | 0] : L[o.i % L.length]; s.playbackRate.value = (o.r || 1) * (o.fixo ? 1 : entre(.95, 1.05)); gn.gain.value = (o.v == null ? 1 : o.v) * (o.mu ? this.tv || 1 : 1); s.connect(gn); let n = gn; if (o.p) { const q = c.createStereoPanner(); q.pan.value = lim(o.p, -.8, .8); gn.connect(q); n = q; } n.connect(o.mu ? (o.cab ? this.cab : this.mu) : this.fx); if (o.w) { const w = c.createGain(); w.gain.value = o.w; n.connect(w); w.connect(o.mu ? this.rm : this.rf); } s.start(t); if (o.d) { gn.gain.setValueAtTime(gn.gain.value, t + o.d); gn.gain.linearRampToValueAtTime(0, t + o.d + .04); s.stop(t + o.d + .06); } return s;
+    const L = this.lu && this.b[this.lu.troca(k)] || this.b[k]; if (!L || !this.ctx || o && (o.v !== o.v || o.t !== o.t || o.p !== o.p)) return; o = o || {}; const c = this.ctx, t = o.t || c.currentTime, s = c.createBufferSource(), gn = c.createGain(); s.buffer = o.i == null ? L[rnd() * L.length | 0] : L[o.i % L.length]; s.playbackRate.value = (o.r || 1) * (o.fixo ? 1 : entre(.95, 1.05)); gn.gain.value = (o.v == null ? 1 : o.v) * (o.mu ? this.tv || 1 : 1); s.connect(gn); let n = gn; if (o.p) { const q = c.createStereoPanner(); q.pan.value = lim(o.p, -.8, .8); gn.connect(q); n = q; } n.connect(o.mu ? (o.cab ? this.cab : this.mu) : this.fx); if (o.w) { const w = c.createGain(); w.gain.value = o.w; n.connect(w); w.connect(o.mu ? this.rm : this.rf); } s.start(t); if (o.d) { gn.gain.setValueAtTime(gn.gain.value, t + o.d); gn.gain.linearRampToValueAtTime(0, t + o.d + .04); s.stop(t + o.d + .06); } return s;
   }
   pode(k, ms) { const t = performance.now(); if (t - (this.ult[k] || -1e9) < ms) return false; this.ult[k] = t; return true; }
   // Som com lugar no mapa: longe fica baixo, e cada lado vem do seu lado.
@@ -123,28 +135,29 @@ BT.Som = class {
   quadro(dt) {
     if (!this.ctx) return; if (this.fila) { const t0 = performance.now(); while (performance.now() - t0 < 4) if (this.fila.next().done) { this.fila = null; break; } }
     this.int += (this.alvo - this.int) * (1 - exp(-1.3 * dt)); const c = this.ctx, t = c.currentTime; if (c.state !== 'running') return; if (this.prox < t - .3) this.prox = t + .05; this.agenda(t + .22);
+    if (this.querFundo && !this.fun && this.b.cachoeira) this.fundo(this.querFundo); if (this.lu) this.lu.quadro(this, dt);
     if (this.est === 'calmo' && this.fogo && rnd() < dt * 7) this.toca('estala', { v: entre(.05, .3) * this.fogo, r: entre(.6, 1.6), p: entre(-.4, .4), w: .1 });
   }
-  agenda(ate) { while (this.prox < ate) { if (this.vai && (this.passo === 0 || this.passo % 4 === 0 && this.vai !== 'calmo' && this.vai !== 'tenso')) { this.est = this.vai; this.vai = null; this.passo = 0; this.barra = 0; this.corta(); if (this.est === 'chefe' || this.est === 'oficial') { this.toca('don', { t: this.prox, mu: 1, v: 1, w: .5 }); this.toca('gongo', { t: this.prox, mu: 1, v: .5, w: .4 }); } } this.tic(this.prox); const T_ = TEMAS[this.est]; this.prox += T_ ? 15 / T_.bpm : .1; if (++this.passo > 15) { this.passo = 0; this.barra++; } } }
+  agenda(ate) { while (this.prox < ate) { if (this.vai && (this.passo === 0 || this.passo % 4 === 0 && this.vai !== 'calmo' && this.vai !== 'tenso')) { this.est = this.vai; this.vai = null; this.passo = 0; this.barra = 0; this.corta(); if (this.est === 'chefe' || this.est === 'oficial') { this.toca('don', { t: this.prox, mu: 1, v: 1, w: .5 }); this.toca('gongo', { t: this.prox, mu: 1, v: .5, w: .4 }); } } this.tic(this.prox); const T_ = this.temas[this.est]; this.prox += T_ ? 15 / T_.bpm : .1; if (++this.passo > 15) { this.passo = 0; this.barra++; } } }
   corta() { const t = this.prox; for (const q of this.pads) { try { q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, .12); q.o.forEach(o => o.stop(t + .8)); } catch (e) { /* já parou */ } } this.pads = []; }
   // Flauta de bambu: senoide com sopro e vibrato que cresce.
   flauta(s, t, d, v) { v *= this.tv || 1; const c = this.ctx, f = HZ(s + 24), o = c.createOscillator(), o2 = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), gn = c.createGain(), g2 = c.createGain(); o.type = 'sine'; o2.type = 'triangle'; o.frequency.setValueAtTime(f * .965, t); o.frequency.exponentialRampToValueAtTime(f, t + .07); o2.frequency.value = f * 2.001; g2.gain.value = .12; l.frequency.value = 5.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .013, t + Math.min(d, .7)); l.connect(lg); lg.connect(o.frequency); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + .06); gn.gain.setTargetAtTime(v * .72, t + .1, .2); gn.gain.setTargetAtTime(0, t + d * .92, .07); o.connect(gn); o2.connect(g2); g2.connect(gn); gn.connect(this.mu); const w = c.createGain(); w.gain.value = .7; gn.connect(w); w.connect(this.rm); if (this.b.sumiu) this.toca('esquiva', { t, mu: 1, v: v / (this.tv || 1) * .22, r: f / 900, d: Math.min(.2, d) }); for (const q of [o, o2, l]) { q.start(t); q.stop(t + d + .5); } }
   cama(s, t, d, v) { v *= this.tv || 1; const c = this.ctx, gn = c.createGain(), fl = c.createBiquadFilter(), O = []; fl.type = 'lowpass'; fl.frequency.setValueAtTime(320, t); fl.frequency.linearRampToValueAtTime(760, t + d * .6); fl.frequency.linearRampToValueAtTime(340, t + d); for (const [n, de] of [[0, -7], [0, 6], [7, -4], [12, 5], [19, 0]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = HZ(s + n); o.detune.value = de; o.connect(fl); o.start(t); o.stop(t + d + 1.2); O.push(o); } gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + .5); gn.gain.setTargetAtTime(0, t + d - .1, .35); fl.connect(gn); gn.connect(this.mu); const w = c.createGain(); w.gain.value = .5; gn.connect(w); w.connect(this.rm); this.pads.push({ g: gn, o: O }); if (this.pads.length > 3) this.pads.shift(); }
   // Um dezesseis avos de música.
   tic(t) {
-    const T_ = TEMAS[this.est]; if (!T_) return; this.tv = T_.vol; const p = this.passo, b = this.barra, i = this.int, q = 15 / T_.bpm, r = T_.ac[b % T_.ac.length], M = (k, o) => this.toca(k, Object.assign({ t, mu: 1 }, o));
-    if (T_.ko) { const c = g(T_.ko[b % T_.ko.length][p]); if (c >= 0) { M('ko' + ESC[c], { v: .5, fixo: 1, w: .7, p: (c % 5 - 2) * .14 }); if (p === 0) M('ko' + ESC[0], { v: .34, r: Math.pow(2, (r - 12) / 12), fixo: 1, w: .5 }); } if (p === 0) this.cama(r, t, q * 16.5, this.est === 'tenso' ? .05 : .026); }
-    const fl = T_.fl && T_.fl[b % T_.fl.length], toca = !T_.sh || i > .42 && b % 16 > 7; if (fl && toca) { const c = g(fl[p]); if (c >= 0) { let n = 1; while (p + n < 16 && fl[p + n] === '-') n++; this.flauta(ESC[c], t, q * Math.min(n, 12), T_.sh ? .36 : .075); } }
+    const T_ = this.temas[this.est]; if (!T_) return; this.tv = T_.vol; const E = T_.esc || ESC, sh = T_.inst || 'sh', ko = T_.inst || 'ko', solo = T_.solo || 'flauta', p = this.passo, b = this.barra, i = this.int, q = 15 / T_.bpm, r = T_.ac[b % T_.ac.length], M = (k, o) => this.toca(k, Object.assign({ t, mu: 1 }, o));
+    if (T_.ko) { const c = g(T_.ko[b % T_.ko.length][p]); if (c >= 0) { M(ko + E[c], { v: .5, fixo: 1, w: .7, p: (c % 5 - 2) * .14 }); if (p === 0) M(ko + E[0], { v: .34, r: Math.pow(2, (r - 12) / 12), fixo: 1, w: .5 }); } if (p === 0) this.cama(r, t, q * 16.5, this.est === 'tenso' ? .05 : .026); }
+    const fl = T_.fl && T_.fl[b % T_.fl.length], toca = !T_.sh || i > .42 && b % 16 > 7; if (fl && toca) { const c = g(fl[p]); if (c >= 0) { let n = 1; while (p + n < 16 && fl[p + n] === '-') n++; this[solo](E[c], t, q * Math.min(n, 12), T_.sh ? .36 : .075); } }
     if (T_.tk) { const c = T_.tk[(b % 4 === 3 ? 1 : 0) % T_.tk.length][p], k = T_.sh ? .42 + i * .3 : .3; if (c === 'D') M('don', { v: k, w: .16 }); else if (c === 'd') M('don', { v: k * .45, r: 1.12 }); else if (c === 'o') M('doko', { v: k * .75, w: .14, p: p % 2 ? .3 : -.3 }); else if (c === 'k') M('ka', { v: k * .5, w: .2, p: .25 }); }
     if (!T_.sh) return;
-    const c = g(T_.sh[b % T_.sh.length][p]); if (c >= 0) M('sh' + ESC[c], { v: (p % 4 === 0 ? .72 : .52) * (.72 + i * .3), fixo: 1, w: .16, p: -.16 }); if (p % 2 === 0) M('bx' + r, { v: p % 8 === 0 ? .66 : .5, fixo: 1 });
+    const c = g(T_.sh[b % T_.sh.length][p]); if (c >= 0) M(sh + E[c], { v: (p % 4 === 0 ? .72 : .52) * (.72 + i * .3), fixo: 1, w: .16, p: -.16 }); const [rz, ry] = raiz(r); if (p % 2 === 0) M('bx' + rz, { v: p % 8 === 0 ? .66 : .5, fixo: 1, r: ry });
     if (i > .22) { if (T_.bu[p] === 'x') M('bumbo', { v: .62 }); if (T_.cx[p] === 'x' || b % 8 === 7 && p > 11) M('caixa', { v: .7, w: .14 }); if (p % 2 === 0) M('prato', { v: p % 4 === 2 ? 1.5 : .9, p: .2 }); }
-    if (i > .38) { const m = p % 2 === 0 && p !== 0 && p !== 8; if (p === 0 || p === 8 && b % 2) for (const s of [-1, 1]) M('gt' + r + '_0', { v: .36, fixo: 1, r: 1 + s * .0022, p: s * .6, cab: 1, d: q * (m ? 1 : 5.5) }); else if (m) for (const s of [-1, 1]) M('gt' + r + '_1', { v: .3, fixo: 1, r: 1 + s * .0022, p: s * .6, cab: 1 }); }
+    if (i > .38) { const m = p % 2 === 0 && p !== 0 && p !== 8; if (p === 0 || p === 8 && b % 2) for (const s of [-1, 1]) M('gt' + rz + '_0', { v: .36, fixo: 1, r: ry * (1 + s * .0022), p: s * .6, cab: 1, d: q * (m ? 1 : 5.5) }); else if (m) for (const s of [-1, 1]) M('gt' + rz + '_1', { v: .3, fixo: 1, r: ry * (1 + s * .0022), p: s * .6, cab: 1 }); }
     if (p === 0 && b % 8 === 0) M('gongo', { v: .22, w: .3 }); if (p === 0 && i > .6) this.cama(r, t, q * 16.2, .085);
   }
 
   /* ───────── O que a batalha pede ───────── */
-  ev(e, b) { const f = EV[e.t]; if (f && this.ctx) f.call(this, e, b); }
+  ev(e, b) { const f = this.lu && this.lu.ev[e.t] || EV[e.t]; if (f && this.ctx) f.call(this, e, b); }
   ui(k) { this.liga(); this.toca(k === 'ok' ? 'uiB' : k === 'volta' ? 'uiC' : 'uiA', { v: .6, w: .15 }); }
 };
 
@@ -191,4 +204,5 @@ const EV = {
   missao() { this.toca('bloco', { v: .5, w: .4 }); this.toca('bloco', { v: .5, w: .4, t: this.ctx.currentTime + .12 }); }, missaoFim(e) { if (e.ok) this.toca('cura', { v: .6, w: .4, r: 1.2, fixo: 1 }); else this.toca('don', { v: .6, r: .7, w: .4 }); }, aliadoCaiu(e) { this.em('ko', e.x, e.z, { v: .4, r: .7 }); }, subir() { this.toca('sino', { v: .7, w: .8, r: .75, fixo: 1 }); this.toca('esquiva', { v: .9, r: .3, w: .7 }); this.baixa(.3, 1.5); },
   passo(e) { this.toca(e.m ? 'passoM' : 'passoP', { v: .2 }); }, forja(e) { this.em('forja', e.x, e.z, { v: .5, w: .3 }); }
 };
+BT.SOM = { EV, FAZ, HZ, S_, sr: () => SR, entre, filtra, ruido, soma, parciais, aperta, nivela, corda, taiko, sopro };
 })(typeof window !== 'undefined' ? window : globalThis);
