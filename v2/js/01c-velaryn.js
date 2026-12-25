@@ -113,21 +113,37 @@ Object.assign(BT.OFICIAIS, {
   // O nome próprio do dragão ainda é do autor. Até lá ele usa o título que está nos documentos.
   dragao: {
     nome: ['Dragão Negro do Esgoto', 'Black Dragon of the Sewer'], titulo: ['Exilado de Vyrmheim', 'Exile of Vyrmheim'],
-    hp: 5600, vel: 4.7, raio: 1.55, postura: 155, cor: 'b8ff50', avisa: 'ffa24a', arma: 'dragao', alt: 3.1, firme: 1, chefe: 1, giro: 2.7, emerge: 1, longo: 1.5, holo: .22,
+    modos: { ar: ['No ar: apare a rasante', 'Airborne: parry the swoop'], caido: ['Derrubado: bata agora', 'Downed: strike now'], chao: ['No chão: luta de perto', 'Grounded: close combat'], agua: ['No ácido: troque de plataforma', 'In the acid: switch platforms'] },
+    hp: 6900, vel: 4.7, raio: 1.55, postura: 170, cor: 'b8ff50', avisa: 'ffa24a', arma: 'dragao', alt: 3.1, firme: 1, chefe: 1, giro: 2.7, emerge: 1, longo: 1.5, holo: .22,
+    /* O ciclo da luta. Em cada modo a ordem dos golpes é fixa, uma lista por fase.
+       No ar ele só desce na rasante: aparou, ele cai e luta no chão. Depois de quatro rasantes sem aparo, mergulha sozinho. */
+    ciclo: {
+      rasantes: 4, tonto: 3.3, queda: .035, chao: { t: 17, tira: .22 },
+      ar: [['cuspe', 'rasante', 'alaga', 'rasante'], ['cuspe', 'rasante', 'alaga', 'rasante', 'chuva', 'rasante'], ['cuspe', 'rasante', 'rasante', 'alaga', 'rasante', 'chuva', 'rasante']],
+      agua: [['bote', 'mare', 'baleia'], ['bote', 'jato', 'mare', 'baleia'], ['bote', 'mare', 'jato', 'baleia']]
+    },
     entra: ['Lá em cima vocês me chamaram de lenda. Depois, de praga. Aqui embaixo me chamam de senhor.', 'Up there you called me a legend. Then a plague. Down here they call me master.'],
     fase2: ['Vyrmheim me jogou fora. Foi a água de vocês que me trouxe. Culpem a água!', 'Vyrmheim cast me out. It was your water that carried me here. Blame the water!'],
     fase3: ['Então afundem comigo! Que a cidade inteira beba o que eu bebi!', 'Then sink with me! Let the whole city drink what I drank!'],
     cai: ['Existe um ralo mais fundo... Sempre existe.', 'There is a deeper drain... There always is.'],
     golpes: [
-      { id: 'mordida', f: 'arco', raio: 6.6, medida: 40, carga: .62, rec: .2, dano: 17, avanca: 2.6, max: 8, seq: 1 },
-      { id: 'patada', f: 'arco', raio: 6.6, medida: 82, carga: .5, rec: .85, dano: 16, avanca: 1.2, max: 9, seg: 1 },
-      { id: 'cauda', f: 'arco', raio: 8, medida: 92, vira: 1, carga: .66, rec: .6, dano: 17, max: 9, costas: 1 },
-      { id: 'sopro', f: 'arco', raio: 14, medida: 14, varre: 40, carga: 1.25, dura: 1.55, tique: .26, rec: 1, dano: 14, poca: 2.8, max: 15, espera: 6 },
-      { id: 'cuspe', f: 'salva', raio: 2.8, medida: 1.6, n: 3, joga: 'cuspe', atraso: .3, voa: .8, carga: .7, rec: .75, dano: 13, poca: 3.2, min: 4.5, max: 28 },
-      { id: 'pisao', f: 'anel', raio: 12.5, medida: 4.6, carga: 1.15, rec: .95, dano: 21, max: 12.5, roxo: 1 },
-      { id: 'mergulho', f: 'alvo', raio: 6, carga: 1.7, rec: .95, dano: 23, max: 40, mergulha: 1, roxo: 1, poca: 3.5, fase: 2, espera: 12 },
-      { id: 'vendaval', f: 'pulso', raio: 9.5, carga: .95, rec: .55, dano: 7, empurra: 21, max: 9, fase: 2, espera: 9 },
-      { id: 'chuva', f: 'salva', raio: 2.6, medida: 7, n: 11, joga: 'gota', atraso: .1, voa: 1.15, carga: .85, rec: .7, dano: 12, poca: 2.2, max: 40, fase: 3, espera: 8 }]
+      // No chão, de perto
+      { id: 'mordida', modo: 'chao', f: 'arco', raio: 6.6, medida: 40, carga: .62, rec: .2, dano: 13, avanca: 2.6, max: 8, seq: 1 },
+      { id: 'patada', modo: 'chao', f: 'arco', raio: 6.6, medida: 82, carga: .5, rec: .85, dano: 14, avanca: 1.2, max: 9, seg: 1 },
+      { id: 'cauda', modo: 'chao', f: 'arco', raio: 8, medida: 92, vira: 1, carga: .66, rec: .6, dano: 13, max: 9, costas: 1 },
+      { id: 'sopro', modo: 'chao', f: 'arco', raio: 14, medida: 14, varre: 40, carga: 1.25, dura: 1.55, tique: .26, rec: 1, dano: 10, poca: 2.8, max: 15, espera: 6 },
+      { id: 'pisao', modo: 'chao', f: 'anel', raio: 12.5, medida: 4.6, carga: 1.15, rec: .95, dano: 18, max: 12.5, roxo: 1 },
+      { id: 'vendaval', modo: 'chao', f: 'pulso', raio: 9.5, carga: .95, rec: .55, dano: 7, empurra: 21, max: 9, fase: 2, espera: 9 },
+      // No ar
+      { id: 'cuspe', modo: 'ar', f: 'salva', raio: 2.8, medida: 2.6, n: 3, joga: 'cuspe', atraso: .32, voa: .9, carga: .7, rec: .6, dano: 10, poca: 2.4, max: 60 },
+      { id: 'rasante', modo: 'ar', f: 'linha', raio: 20, medida: 2, carga: 1.05, rec: 1.7, dano: 13, rasa: 1, max: 60 },
+      { id: 'alaga', modo: 'ar', f: 'placa', placas: 1, raio: 9, carga: 2.1, rec: .7, dano: 18, roxo: 1, encharca: 2.4, max: 60 },
+      { id: 'chuva', modo: 'ar', f: 'salva', raio: 2.6, medida: 7, n: 11, joga: 'gota', atraso: .1, voa: 1.15, carga: .85, rec: .6, dano: 12, poca: 2.2, max: 60 },
+      // Dentro do ácido
+      { id: 'bote', modo: 'agua', f: 'arco', raio: 7.6, medida: 40, carga: .82, rec: 1.25, dano: 14, avanca: 1.5, max: 60 },
+      { id: 'jato', modo: 'agua', f: 'arco', raio: 17, medida: 11, varre: 42, carga: 1.2, dura: 1.7, tique: .26, rec: .9, dano: 10, max: 60 },
+      { id: 'mare', modo: 'agua', f: 'placa', placas: 2, raio: 9, centro: 1, carga: 1.95, rec: .8, dano: 17, roxo: 1, max: 60 },
+      { id: 'baleia', modo: 'agua', f: 'alvo', raio: 5.4, baleia: 1, carga: 2.2, rec: 1.9, dano: 19, roxo: 1, max: 60 }]
   }
 });
 
@@ -160,7 +176,9 @@ const RECEITAS = [
 BT.EXPEDICOES.velaryn = {
   id: 'velaryn', nome: ['Entranhas de Velaryn', 'Depths of Velaryn'], curto: ['Velaryn', 'Velaryn'], cor: '5fd0c8',
   diz: ['Esta passagem só desce, meu bem. Começa com vista para a cachoeira e termina com cheiro de esgoto. Leve um lenço.', 'This one only goes down, dear. It starts with a view of the falls and ends with the smell of a sewer. Bring a handkerchief.'],
-  andares: ANDARES, receitas: RECEITAS, regua: { ko: 1500, tempo: 550, dano: 600 }, desce: 1, quebra: ['caixote', 'tonel'], tropa: { entrada: [18, 18, 14], guarnicao: [105, 118, 96] },
+  andares: ANDARES, receitas: RECEITAS, regua: { ko: 1500, tempo: 575, dano: 600 }, desce: 1,
+  // A arena do dragão: raio menor, canais de ácido em cruz e quem aguenta sair de dentro deles.
+  raio: { arena: 22.5 }, cruz: { w: 2.35, c: 5.7, h: .74, y: .36, mistura: { kob: 6, frasco: 1.5, cria: .7 } }, quebra: ['caixote', 'tonel'], tropa: { entrada: [18, 18, 14], guarnicao: [105, 118, 96] },
   papel: { enxame: 'kob', linha: 'arpao', corpo: 'band', muro: 'porta', bruto: 'cria', aliado: 'sete', amigo: 'brega', nome: 'Brega', hpAmigo: 340 },
   elenco: ['kob', 'frasco', 'band', 'arpao', 'besta', 'porta', 'cria', 'sete', 'brega', 'corrente', 'telhados', 'barril', 'garras', 'borbulha', 'comporta', 'ralo', 'dragao', 'dragao2'],
   retratos: ['brega', 'sete', 'corrente', 'telhados', 'barril', 'garras', 'borbulha', 'comporta', 'ralo', 'dragao'],

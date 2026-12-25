@@ -34,7 +34,11 @@ function chanfrado(cx, cz, a, b, c, rot) {
   return planos([[-a + c, -b], [a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c]]
     .map(([x, z]) => [cx + x * co + z * si, cz - x * si + z * co]));
 }
-BT.geo = { planos, sd, regular, chanfrado };
+// Fica com o lado em que nx·x + nz·z >= d.
+function corta(L, nx, nz, d) { const R = [], v = q => q[0] * nx + q[1] * nz - d; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], p = v(a), q = v(b); if (p >= 0) R.push(a); if (p * q < 0) { const u = p / (p - q); R.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } } return R; }
+// O mesmo contorno, com cada lado andando m para fora (ou para dentro, se m for negativo).
+function afasta(f, m) { const n = f.pts.length, R = []; for (let i = 0; i < n; i++) { const a = f.pl[(i + n - 1) % n], b = f.pl[i], q = a.nx * b.nz - a.nz * b.nx, da = a.d + m, db = b.d + m; R.push(Math.abs(q) < 1e-4 ? [f.pts[i][0] + b.nx * m, f.pts[i][1] + b.nz * m] : [(da * b.nz - db * a.nz) / q, (a.nx * db - b.nx * da) / q]); } return R; }
+BT.geo = { planos, sd, regular, chanfrado, corta, afasta };
 
 /* Receitas: o esqueleto do andar é escolhido à mão para sempre ter bifurcação e portão selado à vista.
    O sorteio muda espelho, posição, forma, altura, enfeite e quem mora em cada sala. */
@@ -73,6 +77,8 @@ BT.Plano = class {
     for (const p of s.plat) y += p.h * lim(1 - Math.max(0, sd(p.f, x, z)) / p.rampa, 0, 1);
     return y;
   }
+  // Onde os desenhos rentes ao chão se apoiam: por cima do líquido e sem afundar na beira das plataformas.
+  superficie(x, z) { const y = this.altura(x, z), s = this.cruz; if (!s || sd(s.f, x, z) > 1) return y; let m = Math.max(y, this.nivelA || -99); for (const p of s.plat) if (sd(p.f, x, z) < 1.05) m = Math.max(m, s.y + p.h); return m; }
   salaEm(x, z) { for (const r of this.salas) if (sd(r.f, x, z) <= 0) return r.id; return -1; }
   dentro(x, z, m) { for (const f of this.formas) if (Math.abs(x - f.cx) < f.R + 1 && Math.abs(z - f.cz) < f.R + 1 && sd(f, x, z) <= -m) return true; return false; }
   obstaculo(x, z, r, o) {
@@ -243,6 +249,23 @@ function semearSala(P, s, S, tema) {
   }
 }
 
+/* Arena em cruz: dois canais se cruzam num tanque e sobram quatro plataformas, uma em cada canto. A entrada dá no pé da cruz.
+   c.w meia largura do canal, c.c distância do centro até a quina cortada, c.h altura das plataformas, c.y nível do líquido cheio. */
+function cruzDeAcido(P, s, S, c) {
+  const ux = s.fx, uz = s.fz, vx = uz, vz = -ux, Q = Math.SQRT1_2, borda = (dx, dz) => { let m = 1e9; for (const p of s.f.pl) { const k = p.nx * dx + p.nz * dz; if (k > 1e-4) m = Math.min(m, (p.d - p.nx * s.cx - p.nz * s.cz) / k); } return m; };
+  P.cruz = s; s.cruz = Object.assign({ ux, uz, vx, vz, bracos: [[-ux, -uz], [vx, vz], [ux, uz], [-vx, -vz]].map(([dx, dz], i) => ({ dx, dz, l: borda(dx, dz), porta: i === 0 })) }, c); s.mistura = c.mistura;
+  for (const [a, b] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) {
+    const mx = (ux * a + vx * b) * Q, mz = (uz * a + vz * b) * Q; let L = s.f.pts.map(q => [q[0] - s.cx, q[1] - s.cz]); L = corta(L, ux * a, uz * a, c.w); L = corta(L, vx * b, vz * b, c.w); L = corta(L, mx, mz, c.c);
+    // Cantos quase colados viram um só: um lado sem comprimento não tem direção.
+    L = L.filter((q, i) => { const p = L[(i + L.length - 1) % L.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > .45; }); s.plat.push({ f: planos(L.map(q => [q[0] + s.cx, q[1] + s.cz])), h: c.h, rampa: .42, ilha: 1, a, b, mx, mz });
+  }
+  // De onde a tropa sai: dentro dos canais, longe da porta.
+  for (const q of s.cruz.bracos) for (const k of q.porta ? [.52] : [.4, .74]) s.bocas.push({ x: s.cx + q.dx * q.l * k, z: s.cz + q.dz * q.l * k });
+  // Cogumelos que iluminam e entulho encostados na parede, dois ou três por plataforma.
+  s.plat.forEach((p, i) => { const g0 = Math.atan2(p.mx, p.mz), L = [['cogumelo', -.52, .7], ['cogumelo', .5, .62], ['entulho', S.entre(-.2, .24), S.entre(.75, 1)]]; if (i % 2) L.push(['bandeirola', S.entre(-.36, -.3), .12]); else L.push(['bandeirola', S.entre(.3, .36), .12]);
+    for (const [t, da, r] of L) { const g = g0 + da + S.entre(-.03, .03), dx = Math.sin(g), dz = Math.cos(g), d = borda(dx, dz) - r - .75, x = s.cx + dx * d, z = s.cz + dz * d; if (sd(p.f, x, z) > -r - .3) continue; const it = { t, x, z, r, rot: S.n() * 6.283, esc: S.entre(.9, 1.15), y: P.altura(x, z) }; if (t !== 'bandeirola') P.obstaculo(x, z, r, { t }); else it.solto = 1; s.props.push(it); if (t === 'cogumelo') P.luzes.push({ x, z, y: it.y + .9, cor: 0x8dff5a, f: .5, sala: s.id }); } });
+}
+
 // Sem expedição, monta o Castelo Dobrado, e o sorteio dele não muda: as sementes antigas continuam valendo.
 BT.gerarAndar = function (semente, andar, exp) {
   const S = new Sorte(semente * 7919 + andar * 104729 + 13), ex = BT.EXPEDICOES[exp] || BT.EXPEDICOES.tsunari, cfg = ex.andares[andar], P = new BT.Plano(semente, andar);
@@ -252,7 +275,7 @@ BT.gerarAndar = function (semente, andar, exp) {
   let mx = 0; for (const q of rec.s) mx = Math.max(mx, q[0]);
   let nOf = 0;
   rec.s.forEach(([gx, gy, tipo], id) => {
-    const R = RAIO[tipo] * S.entre(.95, 1.06), cx = (gx - mx / 2) * esp * espelho + S.entre(-5, 5), cz = -gy * esp + S.entre(-5, 5);
+    const R = (ex.raio && ex.raio[tipo] || RAIO[tipo]) * S.entre(.95, 1.06), cx = (gx - mx / 2) * esp * espelho + S.entre(-5, 5), cz = -gy * esp + S.entre(-5, 5);
     const y = ex.desce ? 0 : tipo === 'arena' ? 6 : tipo === 'entrada' ? 0 : Math.round(S.entre(-2, 3)) * .9 + gy * .8;
     let f, rot = S.entre(-.3, .3);
     const q = S.n();
@@ -314,6 +337,7 @@ BT.gerarAndar = function (semente, andar, exp) {
         s.props.push({ t: 'vazio', x, z, r: 1.6, solto: 1 });
       }
     }
+    if (s.tipo === 'arena' && ex.cruz) { cruzDeAcido(P, s, S, ex.cruz); s.oficial = cfg.guardiao; continue; }
     if (s.tipo === 'arena') s.plat.push({ f: regular(s.cx, s.cz, 14, s.R * .74, 0), h: .45, rampa: 1.4 });
     semearSala(P, s, S, cfg.tema);
     // Bocas de bruma: de onde a tropa sai, junto às paredes e longe da entrada.

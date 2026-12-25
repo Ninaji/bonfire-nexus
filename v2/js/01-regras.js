@@ -297,7 +297,7 @@ BT.missao = (id, ex) => ex && ex.missoes && ex.missoes[id] || BT.MISSOES[id];
 BT.melhores = (pf, exp) => exp && exp !== 'tsunari' ? ((pf.outras || (pf.outras = {}))[exp] || (pf.outras[exp] = {})) : pf.melhor;
 
 BT.PERFIL = () => ({ v: 1, exp: 'tsunari', outras: {}, brasas: 0, melhorias: {}, heroi: 'campeao', idas: 0, vitorias: 0, melhor: {}, koTotal: 0, lingua: 0, som: .8, musica: .6, viu: {}, mat: {}, forja: {}, ed: 0,
-  ambar: 0, cera: 0, velas: 0, gasto: 0, povo: 'humano', povos: { humano: 0 }, arma: null, armas: {}, compras: {}, sorte: {}, hist: [], restrito: false });
+  ambar: 0, cera: 0, velas: 0, gasto: 0, povo: 'humano', povos: { humano: 0 }, armas: {}, equipa: {}, passe: {}, compras: {}, sorte: {}, hist: [], restrito: false });
 
 // Nota da expedição: K.O., tempo, dano sofrido e missões. Cada parte vale até 25. Expedição mais longa traz a própria régua.
 const REGUA = { ko: 1300, tempo: 480, dano: 420 };

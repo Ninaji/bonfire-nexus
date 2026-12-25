@@ -1,4 +1,4 @@
-// Altar das Velas: povos e armas sorteados, garantia, moedas, loja e a trava de região e idade.
+// Altar das Velas: povos e armas sorteados, garantia, moedas, loja e a trava de região e idade. As planilhas em ordem fixa ficam em 01d-passe.
 // Só dados e contas. No Roblox este arquivo inteiro fica no servidor: o cliente pede, o servidor sorteia e devolve.
 (function (G) {
 'use strict';
@@ -59,39 +59,68 @@ for (const k in BT.POVOS) BT.POVOS[k].id = k;
    A conta é a mesma para povos e armas. Habilidade e efeito já chegam inteiros na primeira cópia. */
 BT.COPIAS = 5;
 BT.POR_COPIA = .02;                                    // +2% de vida e +2% de dano por cópia repetida
-// Tudo que fortalece por fora da luta: cópias do povo e da arma em uso, mais a forja.
-BT.bonus = pf => { const c = BT.POR_COPIA * ((pf.povos && pf.povos[pf.povo] || 0) + (pf.arma && pf.armas && pf.armas[pf.arma] || 0)), f = pf.forja || {}; return { vida: c + BT.POR_FORJA * (f.couro || 0), dano: c + BT.POR_FORJA * (f.fio || 0) }; };
+// Tudo que fortalece por fora da luta: cópias do povo e da arma em uso naquela classe, mais a forja.
+BT.bonus = (pf, heroi) => { const a = BT.armaDe(pf, heroi), c = BT.POR_COPIA * ((pf.povos && pf.povos[pf.povo] || 0) + (a ? pf.armas[a] : 0)), f = pf.forja || {}; return { vida: c + BT.POR_FORJA * (f.couro || 0), dano: c + BT.POR_FORJA * (f.fio || 0) }; };
 
 /* ───────── Armas ─────────
-   Tomam a forma da arma da classe: servem ao montante, à alabarda e às adagas.
-   forca é bônus fixo; v é o tamanho do efeito. */
+   Dez desenhos, cada um com o seu efeito, e três formas para cada desenho: montante, alabarda e adagas.
+   Aqui fica só o que a luta usa. forca é bônus fixo; v é o tamanho do efeito. */
 BT.ACOS = {
-  dobra: { raro: 5, cor: 'a86bff', cor2: 'e9d6ff', forca: .14, v: .8, nome: ['Dobra do Castelo', 'Castle Fold'],
-    desc: ['A cada 5 golpes da sequência o espaço dobra, e o corte se repete com {n}% da força.', 'Every 5th combo hit folds space, and the cut repeats at {n}% power.'],
-    lema: ['Um pedaço de parede que nunca aceitou ficar parado.', 'A piece of wall that never agreed to stay put.'] },
-  trovao: { raro: 5, cor: 'ffe86b', cor2: 'fffbd2', forca: .14, v: 1.5, nome: ['Trovão Guardado', 'Kept Thunder'],
-    desc: ['A cada 10 acertos, raios caem em 3 inimigos com {n}% da força.', 'Every 10 hits, lightning strikes 3 foes at {n}% power.'],
-    lema: ['A tempestade passou. Esta parte dela ficou.', 'The storm moved on. This part of it stayed.'] },
-  inverno: { raro: 5, cor: '7fdcff', cor2: 'e8fbff', forca: .14, v: .8, nome: ['Inverno dos Volgram', 'Volgram Winter'],
-    desc: ['Acertos deixam lento. Quem cai lento se parte em gelo e fere em volta com {n}% da força.', 'Hits slow. A slowed foe shatters when it falls, wounding those nearby at {n}% power.'],
-    lema: ['Forjada onde os gigantes guardam o frio para depois.', 'Forged where the giants keep the cold for later.'] },
-  brasa: { raro: 5, cor: 'ff6a20', cor2: 'ffd9a0', forca: .14, v: .55, nome: ["Brasa de Pyrrak'Zul", "Ember of Pyrrak'Zul"],
-    desc: ['Golpes fortes deixam o chão em chamas por 3 segundos: {n}% da força a cada instante.', 'Strong attacks set the ground ablaze for 3 seconds: {n}% power per pulse.'],
-    lema: ['Ainda quente. Não pergunte de quem.', "Still warm. Don't ask whose."] },
-  quebra: { raro: 4, cor: 'ff6a5e', cor2: 'ffd9d4', forca: .07, v: .22, nome: ['Quebra-Patente', 'Rankbreaker'],
-    desc: ['{n}% mais dano em oficiais e chefes.', '{n}% more damage to officers and bosses.'], lema: ['Não liga para título.', 'Titles mean nothing to it.'] },
-  ligeira: { raro: 4, cor: 'ffc7a0', cor2: 'fff0e2', forca: .07, v: .1, nome: ['Ligeirinha', 'Quicksilver'],
-    desc: ['Sequência de golpes {n}% mais rápida.', 'Combo strikes {n}% faster.'], lema: ['Quando você viu, já foi.', 'By the time you see it, it is done.'] },
-  sereno: { raro: 4, cor: '8fd0ff', cor2: 'e6f5ff', forca: .07, v: .16, nome: ['Sereno', 'Night Dew'],
-    desc: ['{n}% de chance de deixar lento a cada acerto.', '{n}% chance to slow on every hit.'], lema: ['Fria como a grama antes do sol.', 'Cold as grass before the sun.'] },
-  pavio: { raro: 4, cor: 'ffb14a', cor2: 'fff0c8', forca: .07, v: .22, nome: ['Pavio Curto', 'Short Fuse'],
-    desc: ['A Chama enche {n}% mais rápido.', 'The Flame fills {n}% faster.'], lema: ['Não precisa de muito para acender.', 'It takes very little to set it off.'] },
-  bocarra: { raro: 4, cor: '8ee39a', cor2: 'e6ffea', forca: .07, v: .12, nome: ['Bocarra', 'Wide Maw'],
-    desc: ['Golpes fortes com área {n}% maior.', 'Strong attacks reach {n}% wider.'], lema: ['Sempre cabe mais um.', 'There is always room for one more.'] },
-  gato: { raro: 4, cor: 'd6c4ff', cor2: 'f5f0ff', forca: .07, v: .3, nome: ['Pé de Gato', 'Cat Foot'],
-    desc: ['A esquiva volta {n}% mais rápido.', 'Your dodge returns {n}% faster.'], lema: ['Cai sempre em pé.', 'Always lands on its feet.'] }
+  dobra: { raro: 5, cor: 'a86bff', cor2: 'e9d6ff', forca: .14, v: .8, desc: ['A cada 5 golpes da sequência o espaço dobra, e o corte se repete com {n}% da força.', 'Every 5th combo hit folds space, and the cut repeats at {n}% power.'] },
+  trovao: { raro: 5, cor: 'ffe86b', cor2: 'fffbd2', forca: .14, v: 1.5, desc: ['A cada 10 acertos, raios caem em 3 inimigos com {n}% da força.', 'Every 10 hits, lightning strikes 3 foes at {n}% power.'] },
+  inverno: { raro: 5, cor: '7fdcff', cor2: 'e8fbff', forca: .14, v: .8, desc: ['Acertos deixam lento. Quem cai lento se parte em gelo e fere em volta com {n}% da força.', 'Hits slow. A slowed foe shatters when it falls, wounding those nearby at {n}% power.'] },
+  brasa: { raro: 5, cor: 'ff6a20', cor2: 'ffd9a0', forca: .14, v: .55, desc: ['Golpes fortes deixam o chão em chamas por 3 segundos: {n}% da força a cada instante.', 'Strong attacks set the ground ablaze for 3 seconds: {n}% power per pulse.'] },
+  quebra: { raro: 4, cor: 'ff6a5e', cor2: 'ffd9d4', forca: .07, v: .22, desc: ['{n}% mais dano em oficiais e chefes.', '{n}% more damage to officers and bosses.'] },
+  ligeira: { raro: 4, cor: 'ffc7a0', cor2: 'fff0e2', forca: .07, v: .1, desc: ['Sequência de golpes {n}% mais rápida.', 'Combo strikes {n}% faster.'] },
+  sereno: { raro: 4, cor: '8fd0ff', cor2: 'e6f5ff', forca: .07, v: .16, desc: ['{n}% de chance de deixar lento a cada acerto.', '{n}% chance to slow on every hit.'] },
+  pavio: { raro: 4, cor: 'ffb14a', cor2: 'fff0c8', forca: .07, v: .22, desc: ['A Chama enche {n}% mais rápido.', 'The Flame fills {n}% faster.'] },
+  bocarra: { raro: 4, cor: '8ee39a', cor2: 'e6ffea', forca: .07, v: .12, desc: ['Golpes fortes com área {n}% maior.', 'Strong attacks reach {n}% wider.'] },
+  gato: { raro: 4, cor: 'd6c4ff', cor2: 'f5f0ff', forca: .07, v: .3, desc: ['A esquiva volta {n}% mais rápido.', 'Your dodge returns {n}% faster.'] }
 };
 for (const k in BT.ACOS) BT.ACOS[k].id = k;
+BT.FORMAS = { campeao: ['Montante', 'Greatsword'], cavaleiro: ['Alabarda', 'Halberd'], sombra: ['Adagas', 'Daggers'] };
+
+/* As trinta armas do altar. Cada uma é uma peça só, com nome, cópias e classe próprias, e todas saem do mesmo monte.
+   Nome e lema na ordem das classes: montante, alabarda e adagas. */
+const PECAS = {
+  dobra: [[['Dobra do Castelo', 'Castle Fold'], ['Um pedaço de parede que nunca aceitou ficar parado.', 'A piece of wall that never agreed to stay put.']],
+    [['Corredor sem Fim', 'Endless Hallway'], ['Você anda até a ponta dela e nunca chega.', 'You walk toward its tip and never arrive.']],
+    [['Portas Gêmeas', 'Twin Doors'], ['Entra por uma, sai pela outra. No meio, alguém cai.', 'In through one, out through the other. In between, someone falls.']]],
+  trovao: [[['Trovão Guardado', 'Kept Thunder'], ['A tempestade passou. Esta parte dela ficou.', 'The storm moved on. This part of it stayed.']],
+    [['Para-Raios', 'Lightning Rod'], ['Toda torre tem um. Este aprendeu a devolver.', 'Every tower has one. This one learned to give it back.']],
+    [['Clarão e Estrondo', 'Flash and Rumble'], ['Primeiro você vê uma. Depois escuta a outra.', 'First you see one. Then you hear the other.']]],
+  inverno: [[['Inverno dos Volgram', 'Volgram Winter'], ['Forjada onde os gigantes guardam o frio para depois.', 'Forged where the giants keep the cold for later.']],
+    [['Pico da Geleira', 'Glacier Peak'], ['A neve da ponta não derreteu até hoje. Nem vai.', 'The snow on its tip has not melted yet. It never will.']],
+    [['Dentes do Frio', 'Teeth of the Cold'], ['O inverno também morde.', 'Winter bites, too.']]],
+  brasa: [[["Brasa de Pyrrak'Zul", "Ember of Pyrrak'Zul"], ['Ainda quente. Não pergunte de quem.', "Still warm. Don't ask whose."]],
+    [['Atiçador do Vulcão', 'Volcano Stoker'], ['Feito para mexer no fogo em que ninguém devia mexer.', 'Made to stir a fire no one should be stirring.']],
+    [['Fagulhas Irmãs', 'Sister Sparks'], ['Uma acende. A outra espalha.', 'One lights it. The other spreads it.']]],
+  quebra: [[['Quebra-Patente', 'Rankbreaker'], ['Não liga para título.', 'Titles mean nothing to it.']],
+    [['Derruba-Bandeira', 'Flagfeller'], ['Quanto mais alta a bandeira, melhor o alvo.', 'The taller the flag, the better the target.']],
+    [['Fim de Conversa', 'Last Word'], ['Quem manda demais é o primeiro a escutar.', 'Those who give the most orders hear it first.']]],
+  ligeira: [[['Ligeirinha', 'Quicksilver'], ['Quando você viu, já foi.', 'By the time you see it, it is done.']],
+    [['Catavento', 'Weathervane'], ['Um sopro e ela já está girando.', 'One breath of wind and it is already spinning.']],
+    [['Num Piscar', 'In a Blink'], ['Pisque. Pronto, foram duas.', 'Blink. There, that was two.']]],
+  sereno: [[['Sereno', 'Night Dew'], ['Fria como a grama antes do sol.', 'Cold as grass before the sun.']],
+    [['Geada da Manhã', 'Morning Frost'], ['Chega antes de todo mundo acordar.', 'It arrives before anyone is awake.']],
+    [['Gotas de Orvalho', 'Dewdrops'], ['Pequenas, frias e em todo lugar.', 'Small, cold and everywhere.']]],
+  pavio: [[['Pavio Curto', 'Short Fuse'], ['Não precisa de muito para acender.', 'It takes very little to set it off.']],
+    [['Acende-Lampião', 'Lamplighter'], ['Alguém tem que passar de noite acendendo as ruas.', 'Someone has to walk by at night and light the streets.']],
+    [['Pedra e Faísca', 'Flint and Spark'], ['Bata uma na outra e saia de perto.', 'Strike one against the other and step away.']]],
+  bocarra: [[['Bocarra', 'Wide Maw'], ['Sempre cabe mais um.', 'There is always room for one more.']],
+    [['Varre-Terreiro', 'Yard Sweeper'], ['Passou uma vez, o pátio ficou limpo.', 'One pass, and the yard is clean.']],
+    [['Mordida Dupla', 'Double Bite'], ['Uma boca só já era muito.', 'One mouth was already plenty.']]],
+  gato: [[['Pé de Gato', 'Cat Foot'], ['Cai sempre em pé.', 'Always lands on its feet.']],
+    [['Rabo de Gato', 'Cat Tail'], ['É ele que dá o equilíbrio.', 'It is what keeps the balance.']],
+    [['Unhas de Gato', 'Cat Claws'], ['Só aparecem quando precisa.', 'They only come out when needed.']]]
+};
+BT.ARMAS = {};
+for (const base in PECAS) PECAS[base].forEach(([nome, lema], i) => { const A = BT.ACOS[base], classe = BT.ORDEM[i], id = base + '_' + classe; BT.ARMAS[id] = { id, base, classe, tipo: BT.FORMAS[classe], raro: A.raro, cor: A.cor, cor2: A.cor2, forca: A.forca, v: A.v, desc: A.desc, nome, lema }; });
+// A arma que a pessoa deixou em uso em cada classe. null é a arma de sempre daquela classe.
+BT.armaDe = (pf, heroi) => { const h = heroi || pf.heroi, id = pf.equipa && pf.equipa[h], A = BT.ARMAS[id]; return A && A.classe === h && pf.armas[id] != null ? id : null; };
+// Povo serve a qualquer classe. No altar cada um posa na classe em que fica melhor.
+const POSA = { kitsune: 'sombra', draconico: 'campeao', nefilim: 'cavaleiro', vampiro: 'sombra', orc: 'campeao', elfo: 'campeao', anao: 'campeao', minotauro: 'campeao', talorin: 'cavaleiro', goblin: 'sombra' };
+for (const k in POSA) BT.POVOS[k].posa = POSA[k];
 
 /* ───────── Materiais ─────────
    1★ e 2★ vão para a forja da Sorna, um par de cada altar. 3★ é Brasa pura.
@@ -106,7 +135,7 @@ BT.MATERIAIS = {
 };
 for (const k in BT.MATERIAIS) { const m = BT.MATERIAIS[k]; m.id = k; m.cor = m.cor2 = BT.CORES[m.raro]; }
 const materiais = (alt, raro) => Object.keys(BT.MATERIAIS).filter(k => { const m = BT.MATERIAIS[k]; return m.raro === raro && (!m.alt || m.alt === alt); });
-BT.premio = (alt, id) => { const m = BT.MATERIAIS[id]; return m ? !m.alt || m.alt === alt ? m : undefined : (alt === 'povos' ? BT.POVOS : BT.ACOS)[id]; };
+BT.premio = (alt, id) => { const m = BT.MATERIAIS[id]; return m ? !m.alt || m.alt === alt ? m : undefined : (alt === 'povos' ? BT.POVOS : BT.ARMAS)[id]; };
 
 /* A forja da Sorna: dois reforços de dez níveis, um para cada par de materiais. */
 BT.FORJA = {
@@ -130,10 +159,10 @@ BT.forjar = (pf, k) => {
 BT.ALTARES = {
   povos: { id: 'povos', nome: ['Velas dos Povos', 'Candles of the Peoples'], sub: ['Cada vela guarda a memória de um povo.', 'Each candle keeps the memory of a people.'],
     base5: .006, sobe5: 74, teto5: 90, c5: n => .006 + .06 * Math.max(0, n - 73), dest5: .55,
-    base4: .051, teto4: 10, c4: n => n < 9 ? .051 : n < 10 ? .561 : 1, dest4: .5, volta: 80, cada4: 8 },
+    base4: .051, teto4: 10, c4: n => n < 9 ? .051 : n < 10 ? .561 : 1, dest4: .5 },
   acos: { id: 'acos', nome: ['Velas do Aço', 'Candles of Steel'], sub: ['Cada vela lembra uma arma que se perdeu.', 'Each candle remembers a weapon that was lost.'],
     base5: .007, sobe5: 63, teto5: 80, c5: n => n < 74 ? .007 + .07 * Math.max(0, n - 62) : .777 + .035 * (n - 73), dest5: .75,
-    base4: .06, teto4: 10, c4: n => n < 8 ? .06 : n < 9 ? .66 : n < 10 ? .96 : 1, dest4: .75, volta: 70, cada4: 7, rota: 1 }
+    base4: .06, teto4: 10, c4: n => n < 8 ? .06 : n < 9 ? .66 : n < 10 ? .96 : 1, dest4: .75, rota: 1 }
 };
 BT.chance5 = (al, n) => n >= al.teto5 ? 1 : Math.min(1, al.c5(n));
 BT.chance4 = (al, n) => n >= al.teto4 ? 1 : al.c4(n);
@@ -151,12 +180,13 @@ BT.consolida = al => {
   const d = BT.divide(al, 1 - t5 - t4); return al.taxa = { t5, t4, t3: d[3], t2: d[2], t1: d[1] };
 };
 
-/* Estações: trocam os destaques a cada três semanas. A garantia guardada passa de uma para a outra. */
+/* Estações: trocam os destaques a cada três semanas. A garantia guardada passa de uma para a outra.
+   Nas armas, cada estação destaca uma de cada classe, sempre na ordem de BT.ORDEM. Em quatro estações as doze de 5★ passam por aqui. */
 BT.ESTACOES = [
-  { nome: ['Estação da Raposa', 'Season of the Fox'], povos5: ['kitsune'], povos4: ['talorin', 'orc'], acos5: ['dobra', 'trovao'], acos4: ['quebra', 'ligeira'] },
-  { nome: ['Estação da Brasa', 'Season of the Ember'], povos5: ['draconico'], povos4: ['anao', 'goblin'], acos5: ['brasa', 'dobra'], acos4: ['pavio', 'bocarra'] },
-  { nome: ['Estação do Véu', 'Season of the Veil'], povos5: ['vampiro'], povos4: ['elfo', 'minotauro'], acos5: ['inverno', 'trovao'], acos4: ['sereno', 'gato'] },
-  { nome: ['Estação da Aurora', 'Season of Dawn'], povos5: ['nefilim'], povos4: ['orc', 'anao'], acos5: ['brasa', 'inverno'], acos4: ['quebra', 'pavio'] }
+  { nome: ['Estação da Raposa', 'Season of the Fox'], povos5: ['kitsune'], povos4: ['talorin', 'orc'], acos5: ['dobra_campeao', 'trovao_cavaleiro', 'inverno_sombra'], acos4: ['ligeira_campeao', 'quebra_cavaleiro', 'gato_sombra'] },
+  { nome: ['Estação da Brasa', 'Season of the Ember'], povos5: ['draconico'], povos4: ['anao', 'goblin'], acos5: ['brasa_campeao', 'dobra_cavaleiro', 'trovao_sombra'], acos4: ['pavio_campeao', 'bocarra_cavaleiro', 'quebra_sombra'] },
+  { nome: ['Estação do Véu', 'Season of the Veil'], povos5: ['vampiro'], povos4: ['elfo', 'minotauro'], acos5: ['inverno_campeao', 'brasa_cavaleiro', 'dobra_sombra'], acos4: ['gato_campeao', 'sereno_cavaleiro', 'ligeira_sombra'] },
+  { nome: ['Estação da Aurora', 'Season of Dawn'], povos5: ['nefilim'], povos4: ['orc', 'anao'], acos5: ['trovao_campeao', 'inverno_cavaleiro', 'brasa_sombra'], acos4: ['quebra_campeao', 'pavio_cavaleiro', 'bocarra_sombra'] }
 ];
 BT.DIAS_ESTACAO = 21;
 const INICIO = Date.UTC(2026, 11, 22), DIA = 864e5;
@@ -164,30 +194,45 @@ BT.estacao = (agora, pulo) => {
   const n = Math.max(0, Math.floor((agora - INICIO) / (DIA * BT.DIAS_ESTACAO))), i = (n + (pulo || 0)) % BT.ESTACOES.length;
   return Object.assign({ i, fim: INICIO + (n + 1) * DIA * BT.DIAS_ESTACAO }, BT.ESTACOES[i]);
 };
-const todos = (alt, raro) => { const T = alt === 'povos' ? BT.POVOS : BT.ACOS; return Object.keys(T).filter(k => T[k].raro === raro); };
+// Tudo que sai de um altar com aquela raridade: os povos de um lado, as armas de todas as classes do outro.
+const todos = BT.todos = (alt, raro) => { const T = alt === 'povos' ? BT.POVOS : BT.ARMAS; return Object.keys(T).filter(k => T[k].raro === raro); };
 
 /* ───────── Estado de cada jogador ───────── */
-BT.sorteNova = () => ({ n5: 0, n4: 0, gar5: false, gar4: false, rota: null, ponto: 0, total: 0, trilha: { n: 0, alvo: null, quatro: null } });
+BT.sorteNova = () => ({ n5: 0, n4: 0, gar5: false, gar4: false, rota: null, ponto: 0, total: 0, trilha: { n: 0, fila: null, quatro: null } });
 // Completa perfis antigos e limpa nomes que não existem mais.
 BT.arruma = pf => {
   const n = BT.PERFIL();
   for (const k of ['ambar', 'cera', 'velas', 'gasto']) if (!(pf[k] >= 0)) pf[k] = n[k];
-  for (const k of ['povos', 'armas', 'compras', 'sorte', 'mat', 'forja']) if (!pf[k] || typeof pf[k] !== 'object') pf[k] = n[k];
+  for (const k of ['povos', 'armas', 'equipa', 'passe', 'compras', 'sorte', 'mat', 'forja']) if (!pf[k] || typeof pf[k] !== 'object') pf[k] = n[k];
   // O que vem do navegador vai parar na tela: só passam nomes que existem nas tabelas e números inteiros.
   const int = (v, a, b) => Math.min(b, Math.max(a, Math.floor(+v) || 0));
   // Perfis de antes das cópias: a Têmpera 1 era a primeira peça, a Marca ia até 6, e toco e resina eram 3★ em Brasas.
   if (int(pf.ed, 0, 9) < 2) { for (const k in pf.armas) pf.armas[k] = int(pf.armas[k], 1, 5) - 1; if (Array.isArray(pf.hist)) for (const q of pf.hist) if (q && (q.id === 'toco' || q.id === 'resina')) q.id = 'pavio3'; pf.ed = 2; }
-  pf.hist = (Array.isArray(pf.hist) ? pf.hist : []).filter(q => q && BT.ALTARES[q.a] && BT.premio(q.a, q.id)).map(q => ({ a: q.a, id: q.id, r: BT.premio(q.a, q.id).raro, n: int(q.n, 0, 999), q: int(q.q, 0, 1e15), t: q.t ? 1 : 0 }));
+  // Antes uma arma servia às três classes. Agora cada classe tem a sua: quem já tinha uma recebe as três, com as mesmas cópias.
+  if (int(pf.ed, 0, 9) < 3) {
+    const h = BT.HEROIS[pf.heroi] ? pf.heroi : BT.ORDEM[0], de = id => BT.ACOS[id] ? id + '_' + h : id, A = {}; for (const k in pf.armas) for (const c of BT.ORDEM) A[k + '_' + c] = pf.armas[k]; pf.armas = A; if (BT.ACOS[pf.arma]) for (const c of BT.ORDEM) pf.equipa[c] = pf.arma + '_' + c;
+    if (Array.isArray(pf.hist)) for (const q of pf.hist) if (q && q.a === 'acos') q.id = de(q.id);
+    // Planilha pela metade continua como estava: o mesmo prêmio no fim e as mesmas 4★. "troca" guarda os dois lugares que mudaram, para a conferência aceitar só isso.
+    for (const a in BT.ALTARES) {
+      const s = pf.sorte[a]; if (!s) continue; s.rota = de(s.rota); const t = s.trilha, c = BT.PASSES[a].casas; if (!t || !t.alvo) continue;
+      if (t.n % c) { const F = t.fila = BT.filaDe(a, 0), i = F.indexOf(de(t.alvo)), p = Math.floor(t.n / c) % F.length; if (i >= 0) { [F[p], F[i]] = [F[i], F[p]]; t.troca = [p, i]; } t.quatro = Array.isArray(t.quatro) ? t.quatro.map(de) : null; } else t.quatro = null;
+      delete t.alvo;
+    }
+    pf.ed = 3;
+  }
+  delete pf.arma;
+  pf.hist = (Array.isArray(pf.hist) ? pf.hist : []).filter(q => q && BT.ALTARES[q.a] && BT.premio(q.a, q.id)).map(q => ({ a: q.a, id: q.id, r: BT.premio(q.a, q.id).raro, n: int(q.n, 0, 999), q: int(q.q, 0, 1e15), t: int(q.t, 0, 2) }));
   for (const k in pf.povos) if (BT.POVOS[k]) pf.povos[k] = int(pf.povos[k], 0, BT.COPIAS); else delete pf.povos[k];
-  for (const k in pf.armas) if (BT.ACOS[k]) pf.armas[k] = int(pf.armas[k], 0, BT.COPIAS); else delete pf.armas[k];
+  for (const k in pf.armas) if (BT.ARMAS[k]) pf.armas[k] = int(pf.armas[k], 0, BT.COPIAS); else delete pf.armas[k];
   { const m = {}, f = {}; for (const k in BT.MATERIAIS) if (BT.MATERIAIS[k].alt) m[k] = int(pf.mat[k], 0, 1e6); for (const k in BT.FORJA) f[k] = int(pf.forja[k], 0, BT.FORJA_MAX); pf.mat = m; pf.forja = f; }
   // Expedição escolhida e melhores notas de cada uma.
   { const so = q => { const r = {}; if (q && typeof q === 'object') for (let i = 0; i < BT.GRAUS.length; i++) if (/^[SABCD]$/.test(q[i])) r[i] = q[i]; return r; }, o = pf.outras || {}; pf.melhor = so(pf.melhor); pf.outras = {}; for (const e in BT.EXPEDICOES) if (e !== 'tsunari') pf.outras[e] = so(o[e]); if (!BT.EXPEDICOES[pf.exp]) pf.exp = 'tsunari'; if (!pf.viu || typeof pf.viu !== 'object') pf.viu = {}; }
   pf.pulaEst = int(pf.pulaEst, 0, BT.ESTACOES.length - 1);
   if (pf.povos.humano == null) pf.povos.humano = 0;
   if (pf.povos[pf.povo] == null) pf.povo = 'humano';
-  if (pf.arma && pf.armas[pf.arma] == null) pf.arma = null;
-  for (const a in BT.ALTARES) { const v = BT.sorteNova(), s = pf.sorte[a]; pf.sorte[a] = s ? Object.assign(v, s, { trilha: Object.assign(v.trilha, s.trilha) }) : v; const z = pf.sorte[a]; z.n5 = int(z.n5, 0, BT.ALTARES[a].teto5 - 1); z.n4 = int(z.n4, 0, 99); z.ponto = int(z.ponto, 0, 1); z.total = int(z.total, 0, 1e9); z.trilha.n = int(z.trilha.n, 0, 1e9); if (z.rota && !BT.ACOS[z.rota]) z.rota = null; const q = z.trilha; if (!BT.premio(a, q.alvo) || !Array.isArray(q.quatro) || !q.quatro.length || q.quatro.some(id => !BT.premio(a, id))) q.alvo = q.quatro = null; }
+  { const e = {}; for (const c of BT.ORDEM) e[c] = BT.armaDe(pf, c); pf.equipa = e; }
+  BT.arrumaPasse(pf, int);
+  for (const a in BT.ALTARES) { const v = BT.sorteNova(), s = pf.sorte[a]; pf.sorte[a] = s ? Object.assign(v, s, { trilha: Object.assign(v.trilha, s.trilha) }) : v; const z = pf.sorte[a]; z.n5 = int(z.n5, 0, BT.ALTARES[a].teto5 - 1); z.n4 = int(z.n4, 0, 99); z.ponto = int(z.ponto, 0, 1); z.total = int(z.total, 0, 1e9); z.trilha.n = int(z.trilha.n, 0, 1e9); if (z.rota && !BT.ARMAS[z.rota]) z.rota = null; }
   return pf;
 };
 
@@ -220,27 +265,16 @@ BT.recebe = (pf, alt, id, raro) => {
   const cera = (raro === 5 ? 10 : 2) * (cheio ? 2.5 : 1); pf.cera += cera; return { novo, cheio, nivel: C[id], cera, brasas: 0 };
 };
 
-/* ───────── Trilha das Velas ─────────
-   Para quem a plataforma não deixa sortear. Mesmas peças e mesmo preço, mas em ordem fixa e toda à mostra antes de pagar. */
-const FILA = [1, 2, 1, 3, 1, 2, 1];                    // materiais entre uma 4★ e outra
-const montaTrilha = (pf, alt, est) => { const s = pf.sorte[alt], d5 = est[alt + '5'], d4 = est[alt + '4']; return { alvo: d5.includes(s.rota) ? s.rota : d5[0], quatro: d4.concat(todos(alt, 4).filter(k => !d4.includes(k))) }; };
-BT.trilha = (pf, alt, est) => {
-  const al = BT.ALTARES[alt], t = pf.sorte[alt].trilha, feitas = t.n % al.volta, volta = Math.floor(t.n / al.volta), m = feitas && t.alvo ? t : montaTrilha(pf, alt, est), L = [];
-  for (let k = 1; k <= al.volta; k++) L.push(k === al.volta ? { id: m.alvo, raro: 5 } : k % al.cada4 === 0 ? { id: m.quatro[(k / al.cada4 - 1 + volta * 3) % m.quatro.length], raro: 4 } : { id: materiais(alt, FILA[k % al.cada4 - 1])[0], raro: FILA[k % al.cada4 - 1] });
-  return { L, feitas, volta, alvo: m.alvo, quatro: m.quatro };
-};
-const passoDaTrilha = (pf, alt, est) => { const T = BT.trilha(pf, alt, est), t = pf.sorte[alt].trilha; if (!T.feitas) { t.alvo = T.alvo; t.quatro = T.quatro; } t.n++; return Object.assign({ n: T.feitas + 1, trilha: 1, dest: true }, T.L[T.feitas]); };
-
 /* ───────── Acender ───────── */
 BT.VELA = { ambar: 160, cera: 5 };
 BT.custo = (pf, q) => { const velas = Math.min(pf.velas, q); return { velas, ambar: (q - velas) * BT.VELA.ambar }; };
-// Cobra, sorteia (ou segue a trilha) e entrega. Devolve null se faltar moeda, sem cobrar nada.
+// Cobra, sorteia e entrega. Devolve null se faltar moeda, sem cobrar nada. Conta restrita não sorteia: anda no passe Padrão.
 BT.acende = (pf, alt, q, S, o) => {
-  const c = BT.custo(pf, q), s = pf.sorte[alt], est = o.estacao, R = []; if (c.ambar > pf.ambar) return null;
+  if (o.restrito) return BT.avanca(pf, alt, q, o); const c = BT.custo(pf, q), s = pf.sorte[alt], est = o.estacao, R = []; if (c.ambar > pf.ambar) return null;
   pf.velas -= c.velas; pf.ambar -= c.ambar; if (s.rota && !est[alt + '5'].includes(s.rota)) s.rota = null; // a rota vale para a estação em que foi escolhida
   for (let i = 0; i < q; i++) {
-    let r; if (o.restrito) r = passoDaTrilha(pf, alt, est); else { const x = BT.sorteia(BT.chances(alt, s, est), S.n()); r = { id: x.id, raro: x.raro, dest: x.dest, n: anota(alt, s, x) }; }
-    R.push(Object.assign(r, { alt }, BT.recebe(pf, alt, r.id, r.raro))); pf.hist.unshift({ a: alt, id: r.id, r: r.raro, n: r.n, q: o.agora || 0, t: r.trilha || 0 });
+    const x = BT.sorteia(BT.chances(alt, s, est), S.n()), r = { id: x.id, raro: x.raro, dest: x.dest, n: anota(alt, s, x) };
+    R.push(Object.assign(r, { alt }, BT.recebe(pf, alt, r.id, r.raro))); pf.hist.unshift({ a: alt, id: r.id, r: r.raro, n: r.n, q: o.agora || 0, t: 0 });
   }
   if (pf.hist.length > 300) pf.hist.length = 300; return R;
 };

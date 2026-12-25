@@ -11,7 +11,7 @@ const LUZ_ = [[.62, .74, 1.25], [.62, .66, .86]]; // contraluz e luz de frente d
 
 /* ───────── Câmera ───────── */
 BT.Camera = class {
-  constructor(c) { this.c = c; this.yaw = 0; this.pit = .36; this.x = this.y = this.z = 0; this.d = this.dz = 7.8; this.tre = 0; this.fov = 58; this.kick = 0; this.cin = null; this.mao = 0; this.t = 0; this.fixa = null; this.o = [0, 0, 0]; this.l = [0, 0, 0]; this.alt = 0; }
+  constructor(c) { this.c = c; this.yaw = 0; this.pit = .36; this.x = this.y = this.z = 0; this.d = this.dz = 7.8; this.tre = 0; this.fov = 58; this.kick = 0; this.cin = null; this.mao = 0; this.t = 0; this.fixa = null; this.ceu = 0; this.o = [0, 0, 0]; this.l = [0, 0, 0]; this.alt = 0; }
   poe(x, y, z, yaw) { this.x = x; this.y = y + 1.4; this.z = z; this.yaw = yaw; this.pit = .36; this.cin = null; this.d = this.dz; this.tre = 0; this.alt = 0; }
   olha(dx, dy) { this.yaw -= dx; this.pit = lim(this.pit + dy, -.12, 1.05); this.mao = 1.6; }
   treme(f) { this.tre = Math.min(1.6, Math.max(this.tre, f)); }
@@ -30,17 +30,21 @@ BT.Camera = class {
     }
     const tr = h.trava && h.trava.vivo ? h.trava : null;
     if (tr) { const a = Math.atan2(tr.x - h.x, tr.z - h.z), d = Math.hypot(tr.x - h.x, tr.z - h.z); if (d > 1.2) this.yaw = gira(this.yaw, a, 5, dt); this.pit = segue(this.pit, .3, 2, dt); }
+    // Arena do dragão: quem não está girando a câmera a vê procurar o chefe sozinha, mais depressa quando ele mira a rasante.
+    else if (this.mao < 0 && P.cruz && P.cruz.ofi && P.cruz.ofi.vivo && P.cruz.ofi.modo && !this.livre) { const o = P.cruz.ofi, q = volta(Math.atan2(o.x - h.x, o.z - h.z) - this.yaw), f = Math.max(0, Math.abs(q) - .42) * Math.sign(q); if (Math.hypot(o.x - h.x, o.z - h.z) > 3) this.yaw += f * (1 - Math.exp(-(o.g && o.g.rasa && (o.est === 'carrega' || o.est === 'rasa') ? 3.6 : 1.7) * dt)); }
     else if (this.mao < 0 && h.vel > 2 && !this.livre) { const a = Math.atan2(h.vx, h.vz), q = volta(a - this.yaw); if (Math.abs(q) < 2.5) this.yaw += q * (1 - Math.exp(-1.1 * dt)); }
     this.alt = segue(this.alt, h.alto + Math.max(0, h.y - P.altura(h.x, h.z)), 7, dt); const fy = h.y - Math.max(0, h.y - P.altura(h.x, h.z)) + 1.42 + this.alt * .55; this.x = segue(this.x, h.x, 13, dt); this.y = segue(this.y, fy, 9, dt); this.z = segue(this.z, h.z, 13, dt);
     // Perto da parede a câmera chega mais perto e sobe, em vez de atravessar.
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     // Portões: enquanto o batente está entre a câmera e o herói, ela desce e chega perto para passar por baixo da trave.
     let pg = 0; if (!P.salas.some(s => s.estado === 'luta')) for (const o of P.portas || []) { const dx = o.x - h.x, dz = o.z - h.z, al = lim(-(dx * sy + dz * cy), -2.5, this.dz + 1); if ((dx + sy * al) ** 2 + (dz + cy * al) ** 2 < 8) { pg = 1; break; } } this.pg = segue(this.pg || 0, pg, 3.4, dt);
-    const D = mist(this.dz, 5.2, this.pg); let q = D; for (let s = 1; s < D; s += .4) if (!P.dentro(this.x - sy * s, this.z - cy * s, .2)) { q = s; break; }
+    // Chefe no ar: recua e ergue o olhar para ele caber na tela junto com o herói.
+    const no = P.cruz && P.cruz.ofi; this.ceu = segue(this.ceu || 0, no && no.vivo && no.modo && no.alto > 1.4 && no.est !== 'entra' ? 1 : 0, 1.9, dt);
+    const D = mist(this.dz + 1.5 * this.ceu, 5.2, this.pg); let q = D; for (let s = 1; s < D; s += .4) if (!P.dentro(this.x - sy * s, this.z - cy * s, .2)) { q = s; break; }
     q = Math.max(4.7, q); this.d = segue(this.d, q, q < this.d ? 7 : 2.4, dt); const ap = Math.max(0, 1 - this.d / D), pit = lim(mist(this.pit, Math.min(this.pit, .16), this.pg) + ap * .5, -.15, 1.2), cp = Math.cos(pit), sp = Math.sin(pit);
     const pe = lim(1 - c.aspect, 0, .6); // tela em pé: abre a lente e sobe o herói, para os polegares não o cobrirem
     this.kick = segue(this.kick, 0, 5, dt); this.fov = segue(this.fov, 58 + pe * 24 + Math.min(6, h.vel * .45) + this.kick, 6, dt);
-    let ox = this.x - sy * cp * this.d, oy = this.y + sp * this.d + .3, oz = this.z - cy * cp * this.d, lx = this.x + sy * 2, ly = this.y + .42 - sp * .5 - pe * 2.6, lz = this.z + cy * 2, fv = this.fov;
+    let ox = this.x - sy * cp * this.d, oy = this.y + sp * this.d + .3, oz = this.z - cy * cp * this.d, lx = this.x + sy * 2, ly = this.y + .42 - sp * .5 - pe * 2.6 + this.ceu * 1.5, lz = this.z + cy * 2, fv = this.fov;
     const g = P.altura(ox, oz); if (P.dentro(ox, oz, 0) && oy < g + .5) oy = g + .5;
     if (this.cin) { const k = this.cin; k.t += dt; const w = suave(lim(k.t / k.ent, 0, 1)) * suave(lim((k.d - k.t) / k.sai, 0, 1)), r = k.f(lim(k.t / k.d, 0, 1), k.t); ox = mist(ox, r.p[0], w); oy = mist(oy, r.p[1], w); oz = mist(oz, r.p[2], w); lx = mist(lx, r.a[0], w); ly = mist(ly, r.a[1], w); lz = mist(lz, r.a[2], w); fv = mist(fv, (r.fov || 45) * (1 + pe * .7), w); if (k.t >= k.d) this.cin = null; }
     this.tre *= Math.exp(-6.5 * dt); const s = this.tre * this.tre * .34 + this.tre * .05, n = (a, b) => (Math.sin(this.t * a) + Math.sin(this.t * b)) * .5 * s; ox += n(47, 71); oy += n(53, 83); lx += n(61, 39) * .7; ly += n(43, 77) * .7;

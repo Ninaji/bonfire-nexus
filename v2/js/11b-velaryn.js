@@ -56,6 +56,8 @@ function jorro(p, A, yaw, alc, abre, y, cores, n, f) {
 // Boca do bicho no mundo, para fumaça, baba e cuspe.
 const boca = (p, q, z) => q && q.o >= 0 && q.b.off >= 0 ? q.b.ponto(p.el.dados, 2, 0, -.08, z == null ? 1 : z) : null;
 
+BT.KITE = { borrifo, nuvem, arco, corrente, jorro, boca, GOTAS, AGUA, TABUA };
+
 /* ───────── Oficiais, quadro a quadro ───────── */
 const PORFORA = {
   corrente(p, b, e, q, dt) {
@@ -117,7 +119,7 @@ const V = BT.TOM.velaryn = {
       else arco(p, 'gota', e, e.k === 'gota' ? 13 : 2.2, 0, e.k === 'gota' ? 1.5 : 2.1, (x, y, z) => { p.ef.p(3, x, y, z, entre(-.3, .3), entre(-.2, .4), entre(-.3, .3), .35, .34, um(GOTAS), 0, 1); });
     },
     respingo(e) {
-      if (e.k === 'fumaca') { nuvem(this, e.x, e.y, e.z, e.r, 26, ['4a3f66', '2c2440', '6a5a90']); this.ef.onda(0, e.x, e.y, e.z, e.r, .4, 'd59bff', .9); return; }
+      e.y = Math.max(e.y, this.P.superficie(e.x, e.z)); if (e.k === 'fumaca') { nuvem(this, e.x, e.y, e.z, e.r, 26, ['4a3f66', '2c2440', '6a5a90']); this.ef.onda(0, e.x, e.y, e.z, e.r, .4, 'd59bff', .9); return; }
       borrifo(this, e.x, e.y, e.z, e.r); this.img.clareia(e.x, e.y + 1, e.z, 0xa5f02a, 80, 6); const j = (n, cor, s) => this.ef.jato(4, n, e.x, e.y + .3, e.z, { raio: .2, v0: 3, v1: 8, sobe: .6, t0: .5, t1: 1.1, s0: s * .6, s1: s, cor, g: 14, arr: .5, chao: e.y });
       if (e.k === 'frasco') j(7, ['e8fff0', 'bfe8d8'], .08); if (e.k === 'tonel') { j(16, TABUA, .2); this.cam.treme(.6); }
     },
@@ -131,7 +133,7 @@ const V = BT.TOM.velaryn = {
     afunda(e) { borrifo(this, e.x, e.y, e.z, e.r * 1.7, GOTAS, 1.4); this.ef.onda(0, e.x, e.y, e.z, e.r * 3, .8, 'b6f23a', 1.2); this.cam.treme(.7); },
     // O dragão se foi: a água limpa estoura pelo ralo, varre a sala e leva a maré de ácido embora.
     limpou(e, b, h) {
-      const { x, y, z } = e, ef = this.ef, V = this.tom.vela, va = this.cam.vao(x, z, Math.atan2(h.x - x, h.z - z) + .35, 23); if (this.cen.vaza) this.cen.vaza();
+      const { x, z } = e, y = Math.max(e.y, this.P.superficie(x, z)), ef = this.ef, V = this.tom.vela, va = this.cam.vao(x, z, Math.atan2(h.x - x, h.z - z) + .35, 23); if (this.cen.vaza) this.cen.vaza();
       ef.feixe(x, y, z, 5, 26, 3.4, V[0]); ef.feixe(x, y, z, 1.6, 30, 3.8, V[1]); ef.onda(0, x, y, z, e.s.R * 1.1, 1.5, V[2], 1.4); this.img.clareia(x, y + 4, z, this.tom.luz, 620, .7); this.fx.flash = .3; this.cam.treme(.8);
       for (let i = 0; i < 10; i++) this.mais(i * .2, () => { borrifo(this, x, y, z, 4.4 - i * .2, AGUA, 2.1 - i * .1); ef.jato(4, 30, x, y + .3, z, { raio: .8, dir: [0, 1, 0], abre: .3, v0: 8, v1: 17 - i, t0: .9, t1: 1.9, s0: .07, s1: .2, cor: AGUA, g: 13, arr: .25, chao: y, i: 1.3 }); });
       this.cam.cena(5, u => { const k = suave(lim(u * 1.25, 0, 1)), a = va[0] + u * .5, d = va[1] * mist(.42, 1, k); return { p: [x + Math.sin(a) * d, y + mist(2.2, 10.5, k), z + Math.cos(a) * d], a: [x, y + mist(2.6, 3.4, k), z], fov: mist(50, 60, k) }; }, { ent: .12, sai: .3 });
@@ -144,8 +146,8 @@ const V = BT.TOM.velaryn = {
       if ('at' in e) { borrifo(this, e.x, y, e.z, 1.6, GOTAS, .8); this.cam.treme(.2); return; } EV.impacto.call(this, e, b, h);
     },
     oficial(e, b, h) { EV.oficial.call(this, e, b, h); const o = e.e; if (e.of.emerge) { borrifo(this, o.x, o.y, o.z, 5.5, GOTAS, 2); this.mais(.35, () => borrifo(this, o.x, o.y, o.z, 4, GOTAS, 1.7)); this.mais(1.15, () => { for (let i = 0; i < 4; i++) this.mais(i * .1, () => this.ef.onda(0, o.x, o.y, o.z, 7 + i * 3, .7, 'b8ff50', 1)); this.cam.treme(1.3); this.fx.ab = 1.2; this.som({ t: 'rugido', x: o.x, z: o.z, g: 1 }); }); } },
-    oficialCaiu(e, b, h) { EV.oficialCaiu.call(this, e, b, h); if (e.of.emerge) { const o = e.e; for (let i = 0; i < 4; i++) this.mais(1.5 + i * .28, () => borrifo(this, o.x, o.y, o.z, 4.6 - i * .5, i > 1 ? AGUA : GOTAS, 1.5)); } },
-    fase(e, b, h) { EV.fase.call(this, e, b, h); if (e.of.emerge) { this.som({ t: 'rugido', x: e.x, z: e.z, g: 1 }); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, X = e.x + Math.sin(a) * 7, Z = e.z + Math.cos(a) * 7; this.mais(i * .05, () => borrifo(this, X, this.P.altura(X, Z), Z, 1.8, GOTAS, 1.5)); } } },
+    oficialCaiu(e, b, h) { EV.oficialCaiu.call(this, e, b, h); if (e.of.emerge) { const o = e.e; for (let i = 0; i < 4; i++) this.mais(1.5 + i * .28, () => borrifo(this, o.x, this.P.superficie(o.x, o.z), o.z, 4.6 - i * .5, i > 1 ? AGUA : GOTAS, 1.5)); } },
+    fase(e, b, h) { EV.fase.call(this, e, b, h); if (e.of.emerge) { this.som({ t: 'rugido', x: e.x, z: e.z, g: 1 }); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, X = e.x + Math.sin(a) * 7, Z = e.z + Math.cos(a) * 7; this.mais(i * .05, () => borrifo(this, X, this.P.superficie(X, Z), Z, 1.8, GOTAS, 1.5)); } } },
     prepara(e) { const o = e.e, q = this.bon.get(o.id), M = q && q.b.quad ? boca(this, q, .6) : null; if (!M) { EV.prepara.call(this, e); return; } this.ef.onda(1, M[0], M[1], M[2], 1.5, .22, e.g.roxo ? 'c07bff' : 'ff5a48', 1.3); },
     batida(e, b, h) {
       const o = e.e, g = e.g, v = e.v, ef = this.ef, s = Math.sin(v.yaw), c = Math.cos(v.yaw), cor = g.roxo ? 'b06bff' : o.of.cor, q = this.bon.get(o.id);
