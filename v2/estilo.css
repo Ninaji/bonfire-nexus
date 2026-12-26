@@ -397,6 +397,8 @@ button:disabled{cursor:default}
 .tab .cl{display:none}
 .papel .tab button{padding-inline:.05rem}
 .tab span{max-width:100%;overflow-wrap:anywhere}
+.seis{container-type:inline-size}.seis span{font-size:min(1rem,2.9cqw)} /* seis nomes por linha: a letra acompanha a largura da tabela */
+@media (max-width:800px){.papel .minis.tab.seis{grid-template-columns:auto repeat(3,minmax(0,1fr))}.seis .fila{grid-row:span 2}.seis span{font-size:1rem}}
 .abas+.sb{margin-top:.55rem}
 .tab .dest::after{content:'';position:absolute;right:.35rem;top:.35rem;width:.7rem;height:.7rem;background:#ffd257;transform:rotate(45deg);box-shadow:0 0 0 2px var(--ink)}
 .dst{display:inline-block;width:.7rem;height:.7rem;margin:0 .6rem 0 .2rem;background:#ffd257;transform:rotate(45deg);box-shadow:0 0 0 2px var(--ink)}
