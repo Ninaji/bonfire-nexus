@@ -5,7 +5,7 @@
 const BT = G.BT, { lim, mist, suave, volta, segue, gira, Sorte } = BT, sd = BT.geo.sd, PI = Math.PI, RAD = PI / 180;
 
 BT.novaCorrida = function (perfil, heroi, grau, semente, andar, exp) {
-  const h = BT.HEROIS[heroi], m = perfil.melhorias || {}, bo = BT.bonus(perfil, heroi), povo = BT.POVOS[perfil.povo] ? perfil.povo : 'humano', peca = BT.armaDe(perfil, heroi), arma = peca ? BT.ARMAS[peca].base : null; // a luta só conhece o desenho da arma
+  const h = BT.HEROIS[heroi], m = perfil.melhorias || {}, bo = BT.bonus(perfil, heroi), povo = BT.povoDe(perfil, heroi), peca = BT.armaDe(perfil, heroi), arma = peca ? BT.ARMAS[peca].base : null; // a luta só conhece o desenho da arma
   const max = Math.round(h.hp * (1 + .12 * (m.vida || 0)) * (1 + bo.vida));
   return {
     povo, arma, peca, forte: 1 + bo.dano, exp: BT.EXPEDICOES[exp] ? exp : 'tsunari',

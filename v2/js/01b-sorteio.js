@@ -1,4 +1,4 @@
-// Altar das Velas: povos e armas sorteados, garantia, moedas, loja e a trava de região e idade. As planilhas em ordem fixa ficam em 01d-passe.
+// Altar das Velas: personagens e armas sorteados, garantia, moedas, loja e a trava de região e idade. Os passes ficam em 01d-passe.
 // Só dados e contas. No Roblox este arquivo inteiro fica no servidor: o cliente pede, o servidor sorteia e devolve.
 (function (G) {
 'use strict';
@@ -6,7 +6,7 @@ const BT = G.BT = G.BT || {}, { c, p, g, arco, linha, disco } = BT.golpe;
 
 /* ───────── Povos ─────────
    Cada povo dá uma habilidade, que vale para qualquer classe. hab segue o mesmo formato dos golpes de 01-regras.
-   raro 5 e 4 saem no altar; raro 3 é o Humano, que todo mundo já tem. */
+   raro 5 e 4 saem no altar; raro 3 é o Humano, que todo mundo já tem. A peça sorteada é o povo junto com a classe: veja BT.PERSONAGENS. */
 BT.POVOS = {
   humano: { raro: 3, cor: 'ffd08a', cor2: 'fff1d0', nome: ['Humano', 'Human'], tipo: ['Humanoide', 'Humanoid'],
     lema: ['Não nasceu com nada de especial. Dá um jeito assim mesmo.', 'Born with nothing special. Finds a way anyway.'],
@@ -56,11 +56,11 @@ BT.POVOS = {
 for (const k in BT.POVOS) BT.POVOS[k].id = k;
 
 /* Cópias repetidas: cada uma deixa a pessoa um pouco mais forte enquanto a peça estiver em uso.
-   A conta é a mesma para povos e armas. Habilidade e efeito já chegam inteiros na primeira cópia. */
+   A conta é a mesma para personagens e armas. Habilidade e efeito já chegam inteiros na primeira cópia. */
 BT.COPIAS = 5;
 BT.POR_COPIA = .02;                                    // +2% de vida e +2% de dano por cópia repetida
-// Tudo que fortalece por fora da luta: cópias do povo e da arma em uso naquela classe, mais a forja.
-BT.bonus = (pf, heroi) => { const a = BT.armaDe(pf, heroi), c = BT.POR_COPIA * ((pf.povos && pf.povos[pf.povo] || 0) + (a ? pf.armas[a] : 0)), f = pf.forja || {}; return { vida: c + BT.POR_FORJA * (f.couro || 0), dano: c + BT.POR_FORJA * (f.fio || 0) }; };
+// Tudo que fortalece por fora da luta: cópias do personagem e da arma em uso naquela classe, mais a forja.
+BT.bonus = (pf, heroi) => { const a = BT.armaDe(pf, heroi), q = BT.quemEm(pf, heroi), c = BT.POR_COPIA * ((q ? pf.povos[q] : 0) + (a ? pf.armas[a] : 0)), f = pf.forja || {}; return { vida: c + BT.POR_FORJA * (f.couro || 0), dano: c + BT.POR_FORJA * (f.fio || 0) }; };
 
 /* ───────── Armas ─────────
    Dez desenhos, cada um com o seu efeito, e três formas para cada desenho: montante, alabarda e adagas.
@@ -118,9 +118,17 @@ BT.ARMAS = {};
 for (const base in PECAS) PECAS[base].forEach(([nome, lema], i) => { const A = BT.ACOS[base], classe = BT.ORDEM[i], id = base + '_' + classe; BT.ARMAS[id] = { id, base, classe, tipo: BT.FORMAS[classe], raro: A.raro, cor: A.cor, cor2: A.cor2, forca: A.forca, v: A.v, desc: A.desc, nome, lema }; });
 // A arma que a pessoa deixou em uso em cada classe. null é a arma de sempre daquela classe.
 BT.armaDe = (pf, heroi) => { const h = heroi || pf.heroi, id = pf.equipa && pf.equipa[h], A = BT.ARMAS[id]; return A && A.classe === h && pf.armas[id] != null ? id : null; };
-// Povo serve a qualquer classe. No altar cada um posa na classe em que fica melhor.
+
+/* ───────── Personagens ─────────
+   Povo e classe juntos formam um personagem só: Nephilim Campeão e Nephilim Alma Sombria são duas peças, cada uma com as suas cópias.
+   A habilidade é do povo, igual nas três classes. O Humano já nasce com todo mundo, nas três. */
+BT.PERSONAGENS = {};
+for (const povo in BT.POVOS) for (const classe of BT.ORDEM) { const P = BT.POVOS[povo], H = BT.HEROIS[classe], id = povo + '_' + classe; BT.PERSONAGENS[id] = { id, povo, classe, raro: P.raro, cor: P.cor, cor2: P.cor2, nome: [0, 1].map(i => P.nome[i] + ' ' + H.nome[i]), raca: P.nome, tipo: P.tipo, lema: P.lema, hab: P.hab }; }
+// O personagem que a pessoa deixou em uso em cada classe. null é o Humano daquela classe.
+BT.quemEm = (pf, heroi) => { const h = heroi || pf.heroi, id = pf.quem && pf.quem[h], P = BT.PERSONAGENS[id]; return P && P.classe === h && pf.povos[id] != null ? id : null; };
+BT.povoDe = (pf, heroi) => { const id = BT.quemEm(pf, heroi); return id ? BT.PERSONAGENS[id].povo : 'humano'; };
+// A classe em que cada povo aparece primeiro no banner. Também diz qual personagem a tela mostrava quando o povo servia às três classes.
 const POSA = { kitsune: 'sombra', draconico: 'campeao', nefilim: 'cavaleiro', vampiro: 'sombra', orc: 'campeao', elfo: 'campeao', anao: 'campeao', minotauro: 'campeao', talorin: 'cavaleiro', goblin: 'sombra' };
-for (const k in POSA) BT.POVOS[k].posa = POSA[k];
 
 /* ───────── Materiais ─────────
    1★ e 2★ vão para a forja da Sorna, um par de cada altar. 3★ é Brasa pura.
@@ -135,7 +143,7 @@ BT.MATERIAIS = {
 };
 for (const k in BT.MATERIAIS) { const m = BT.MATERIAIS[k]; m.id = k; m.cor = m.cor2 = BT.CORES[m.raro]; }
 const materiais = (alt, raro) => Object.keys(BT.MATERIAIS).filter(k => { const m = BT.MATERIAIS[k]; return m.raro === raro && (!m.alt || m.alt === alt); });
-BT.premio = (alt, id) => { const m = BT.MATERIAIS[id]; return m ? !m.alt || m.alt === alt ? m : undefined : (alt === 'povos' ? BT.POVOS : BT.ARMAS)[id]; };
+BT.premio = (alt, id) => { const m = BT.MATERIAIS[id]; return m ? !m.alt || m.alt === alt ? m : undefined : (alt === 'povos' ? BT.PERSONAGENS : BT.ARMAS)[id]; };
 
 /* A forja da Sorna: dois reforços de dez níveis, um para cada par de materiais. */
 BT.FORJA = {
@@ -181,21 +189,24 @@ BT.consolida = al => {
 };
 
 /* Estações: trocam os destaques a cada três semanas. A garantia guardada passa de uma para a outra.
-   Nas armas, cada estação destaca uma de cada classe, sempre na ordem de BT.ORDEM. Em quatro estações as doze de 5★ passam por aqui. */
-BT.ESTACOES = [
-  { nome: ['Estação da Raposa', 'Season of the Fox'], povos5: ['kitsune'], povos4: ['talorin', 'orc'], acos5: ['dobra_campeao', 'trovao_cavaleiro', 'inverno_sombra'], acos4: ['ligeira_campeao', 'quebra_cavaleiro', 'gato_sombra'] },
-  { nome: ['Estação da Brasa', 'Season of the Ember'], povos5: ['draconico'], povos4: ['anao', 'goblin'], acos5: ['brasa_campeao', 'dobra_cavaleiro', 'trovao_sombra'], acos4: ['pavio_campeao', 'bocarra_cavaleiro', 'quebra_sombra'] },
-  { nome: ['Estação do Véu', 'Season of the Veil'], povos5: ['vampiro'], povos4: ['elfo', 'minotauro'], acos5: ['inverno_campeao', 'brasa_cavaleiro', 'dobra_sombra'], acos4: ['gato_campeao', 'sereno_cavaleiro', 'ligeira_sombra'] },
-  { nome: ['Estação da Aurora', 'Season of Dawn'], povos5: ['nefilim'], povos4: ['orc', 'anao'], acos5: ['trovao_campeao', 'inverno_cavaleiro', 'brasa_sombra'], acos4: ['quebra_campeao', 'pavio_cavaleiro', 'bocarra_sombra'] }
+   Nas armas, cada estação destaca uma de cada classe, sempre na ordem de BT.ORDEM. Em quatro estações as doze de 5★ passam por aqui.
+   No banner de herói há um personagem de 5★ por vez. O povo segue a estação e a classe muda a cada volta, então o ciclo inteiro tem doze estações e passa pelos doze. */
+const QUATRO = [
+  { nome: ['Estação da Raposa', 'Season of the Fox'], povo: 'kitsune', acos5: ['dobra_campeao', 'trovao_cavaleiro', 'inverno_sombra'], acos4: ['ligeira_campeao', 'quebra_cavaleiro', 'gato_sombra'] },
+  { nome: ['Estação da Brasa', 'Season of the Ember'], povo: 'draconico', acos5: ['brasa_campeao', 'dobra_cavaleiro', 'trovao_sombra'], acos4: ['pavio_campeao', 'bocarra_cavaleiro', 'quebra_sombra'] },
+  { nome: ['Estação do Véu', 'Season of the Veil'], povo: 'vampiro', acos5: ['inverno_campeao', 'brasa_cavaleiro', 'dobra_sombra'], acos4: ['gato_campeao', 'sereno_cavaleiro', 'ligeira_sombra'] },
+  { nome: ['Estação da Aurora', 'Season of Dawn'], povo: 'nefilim', acos5: ['trovao_campeao', 'inverno_cavaleiro', 'brasa_sombra'], acos4: ['quebra_campeao', 'pavio_cavaleiro', 'bocarra_sombra'] }
 ];
+const POVOS4 = Object.keys(BT.POVOS).filter(k => BT.POVOS[k].raro === 4);
+BT.ESTACOES = Array.from({ length: 12 }, (_, n) => { const { nome, povo, acos5, acos4 } = QUATRO[n % 4], C = BT.ORDEM; return { nome, povos5: [povo + '_' + C[(C.indexOf(POSA[povo]) + Math.floor(n / 4)) % 3]], povos4: C.map((c, i) => POVOS4[(n + 2 * i) % 6] + '_' + c), acos5, acos4 }; });
 BT.DIAS_ESTACAO = 21;
 const INICIO = Date.UTC(2026, 11, 22), DIA = 864e5;
 BT.estacao = (agora, pulo) => {
-  const n = Math.max(0, Math.floor((agora - INICIO) / (DIA * BT.DIAS_ESTACAO))), i = (n + (pulo || 0)) % BT.ESTACOES.length;
-  return Object.assign({ i, fim: INICIO + (n + 1) * DIA * BT.DIAS_ESTACAO }, BT.ESTACOES[i]);
+  const n = Math.max(0, Math.floor((agora - INICIO) / (DIA * BT.DIAS_ESTACAO))), abs = n + (pulo || 0), i = abs % BT.ESTACOES.length; // abs nunca se repete: é por ele que a trava do Passe Herói sabe que o banner acabou
+  return Object.assign({ i, abs, fim: INICIO + (n + 1) * DIA * BT.DIAS_ESTACAO }, BT.ESTACOES[i]);
 };
-// Tudo que sai de um altar com aquela raridade: os povos de um lado, as armas de todas as classes do outro.
-const todos = BT.todos = (alt, raro) => { const T = alt === 'povos' ? BT.POVOS : BT.ARMAS; return Object.keys(T).filter(k => T[k].raro === raro); };
+// Tudo que sai de um altar com aquela raridade: os personagens de um lado, as armas do outro, sempre das três classes.
+const todos = BT.todos = (alt, raro) => { const T = alt === 'povos' ? BT.PERSONAGENS : BT.ARMAS; return Object.keys(T).filter(k => T[k].raro === raro); };
 
 /* ───────── Estado de cada jogador ───────── */
 BT.sorteNova = () => ({ n5: 0, n4: 0, gar5: false, gar4: false, rota: null, ponto: 0, total: 0, trilha: { n: 0, fila: null, quatro: null } });
@@ -203,7 +214,7 @@ BT.sorteNova = () => ({ n5: 0, n4: 0, gar5: false, gar4: false, rota: null, pont
 BT.arruma = pf => {
   const n = BT.PERFIL();
   for (const k of ['ambar', 'cera', 'velas', 'gasto']) if (!(pf[k] >= 0)) pf[k] = n[k];
-  for (const k of ['povos', 'armas', 'equipa', 'passe', 'compras', 'sorte', 'mat', 'forja']) if (!pf[k] || typeof pf[k] !== 'object') pf[k] = n[k];
+  for (const k of ['povos', 'armas', 'quem', 'equipa', 'passe', 'compras', 'sorte', 'mat', 'forja']) if (!pf[k] || typeof pf[k] !== 'object') pf[k] = n[k];
   // O que vem do navegador vai parar na tela: só passam nomes que existem nas tabelas e números inteiros.
   const int = (v, a, b) => Math.min(b, Math.max(a, Math.floor(+v) || 0));
   // Perfis de antes das cópias: a Têmpera 1 era a primeira peça, a Marca ia até 6, e toco e resina eram 3★ em Brasas.
@@ -215,22 +226,35 @@ BT.arruma = pf => {
     // Planilha pela metade continua como estava: o mesmo prêmio no fim e as mesmas 4★. "troca" guarda os dois lugares que mudaram, para a conferência aceitar só isso.
     for (const a in BT.ALTARES) {
       const s = pf.sorte[a]; if (!s) continue; s.rota = de(s.rota); const t = s.trilha, c = BT.PASSES[a].casas; if (!t || !t.alvo) continue;
-      if (t.n % c) { const F = t.fila = BT.filaDe(a, 0), i = F.indexOf(de(t.alvo)), p = Math.floor(t.n / c) % F.length; if (i >= 0) { [F[p], F[i]] = [F[i], F[p]]; t.troca = [p, i]; } t.quatro = Array.isArray(t.quatro) ? t.quatro.map(de) : null; } else t.quatro = null;
+      if (t.n % c && a === 'povos') t.fila = [t.alvo]; // o passo seguinte acha a ordem em que ele cai no fim desta tabela
+      else if (t.n % c) { const F = t.fila = BT.filaDe(a, 0), i = F.indexOf(de(t.alvo)), p = Math.floor(t.n / c) % F.length; if (i >= 0) { [F[p], F[i]] = [F[i], F[p]]; t.troca = [p, i]; } t.quatro = Array.isArray(t.quatro) ? t.quatro.map(de) : null; } else t.quatro = null;
       delete t.alvo;
     }
     pf.ed = 3;
   }
-  delete pf.arma;
+  // Antes o povo servia às três classes. Agora cada um, em cada classe, é um personagem: quem tinha o povo recebe os três, com as mesmas cópias.
+  if (int(pf.ed, 0, 9) < 4) {
+    const de = id => POSA[id] ? id + '_' + POSA[id] : id, P = {}; for (const k in pf.povos) if (POSA[k]) for (const c of BT.ORDEM) P[k + '_' + c] = pf.povos[k]; pf.povos = P;
+    if (POSA[pf.povo]) for (const c of BT.ORDEM) pf.quem[c] = pf.povo + '_' + c;
+    if (Array.isArray(pf.hist)) for (const q of pf.hist) if (q && q.a === 'povos') q.id = de(q.id);
+    // Passe Mercenário: a ordem dos doze começa de um ponto em que a tabela de agora termina com o prêmio já prometido. As 4★ que faltam nela também ficam.
+    const t = pf.sorte.povos && pf.sorte.povos.trilha; if (t && typeof t === 'object') {
+      const n = int(t.n, 0, 1e9), c = BT.PASSES.povos.casas, v = Math.floor(n / c), N = BT.ESTACOES.length, r = Array.isArray(t.fila) && t.fila.length ? t.fila[v % t.fila.length] : null;
+      t.fila = POSA[r] ? BT.filaDe('povos', ((BT.ESTACOES.findIndex(e => e.povos5[0] === de(r)) - v) % N + N) % N) : null; t.quatro = n % c ? (Array.isArray(t.quatro) ? t.quatro : POVOS4).map(de) : null; delete t.troca;
+    }
+    // Passe Herói: era vendido por planilha e andava com velas. Quem comprou alguma fica com o passe inteiro, a partir de onde parou; casa solta vira passo guardado.
+    const p = pf.passe, X = BT.PASSES.premium, q = int(p.pagas, 0, 9999) ? Math.min(int(p.n, 0, 1e6), X.casas * X.tabelas) : 0; const V = (Array.isArray(pf.hist) ? pf.hist : []).filter(x => x && x.t === 2 && x.r === 5).map(x => x.id).reverse(); pf.passe = { pago: p.pagas > 0 ? 1 : 0, n: q - q % X.casas, passos: q % X.casas, heroi: de(p.povo), arma: p.arma, veio: V.length === Math.floor(q / X.casas) ? V : [] };
+    pf.ed = 4;
+  }
+  delete pf.arma; delete pf.povo;
   pf.hist = (Array.isArray(pf.hist) ? pf.hist : []).filter(q => q && BT.ALTARES[q.a] && BT.premio(q.a, q.id)).map(q => ({ a: q.a, id: q.id, r: BT.premio(q.a, q.id).raro, n: int(q.n, 0, 999), q: int(q.q, 0, 1e15), t: int(q.t, 0, 2) }));
-  for (const k in pf.povos) if (BT.POVOS[k]) pf.povos[k] = int(pf.povos[k], 0, BT.COPIAS); else delete pf.povos[k];
+  for (const k in pf.povos) if (BT.PERSONAGENS[k] && BT.PERSONAGENS[k].raro > 3) pf.povos[k] = int(pf.povos[k], 0, BT.COPIAS); else delete pf.povos[k];
   for (const k in pf.armas) if (BT.ARMAS[k]) pf.armas[k] = int(pf.armas[k], 0, BT.COPIAS); else delete pf.armas[k];
   { const m = {}, f = {}; for (const k in BT.MATERIAIS) if (BT.MATERIAIS[k].alt) m[k] = int(pf.mat[k], 0, 1e6); for (const k in BT.FORJA) f[k] = int(pf.forja[k], 0, BT.FORJA_MAX); pf.mat = m; pf.forja = f; }
   // Expedição escolhida e melhores notas de cada uma.
   { const so = q => { const r = {}; if (q && typeof q === 'object') for (let i = 0; i < BT.GRAUS.length; i++) if (/^[SABCD]$/.test(q[i])) r[i] = q[i]; return r; }, o = pf.outras || {}; pf.melhor = so(pf.melhor); pf.outras = {}; for (const e in BT.EXPEDICOES) if (e !== 'tsunari') pf.outras[e] = so(o[e]); if (!BT.EXPEDICOES[pf.exp]) pf.exp = 'tsunari'; if (!pf.viu || typeof pf.viu !== 'object') pf.viu = {}; }
   pf.pulaEst = int(pf.pulaEst, 0, BT.ESTACOES.length - 1);
-  if (pf.povos.humano == null) pf.povos.humano = 0;
-  if (pf.povos[pf.povo] == null) pf.povo = 'humano';
-  { const e = {}; for (const c of BT.ORDEM) e[c] = BT.armaDe(pf, c); pf.equipa = e; }
+  { const e = {}, g = {}; for (const c of BT.ORDEM) { e[c] = BT.armaDe(pf, c); g[c] = BT.quemEm(pf, c); } pf.equipa = e; pf.quem = g; }
   BT.arrumaPasse(pf, int);
   for (const a in BT.ALTARES) { const v = BT.sorteNova(), s = pf.sorte[a]; pf.sorte[a] = s ? Object.assign(v, s, { trilha: Object.assign(v.trilha, s.trilha) }) : v; const z = pf.sorte[a]; z.n5 = int(z.n5, 0, BT.ALTARES[a].teto5 - 1); z.n4 = int(z.n4, 0, 99); z.ponto = int(z.ponto, 0, 1); z.total = int(z.total, 0, 1e9); z.trilha.n = int(z.trilha.n, 0, 1e9); if (z.rota && !BT.ARMAS[z.rota]) z.rota = null; }
   return pf;
@@ -268,7 +292,7 @@ BT.recebe = (pf, alt, id, raro) => {
 /* ───────── Acender ───────── */
 BT.VELA = { ambar: 160, cera: 5 };
 BT.custo = (pf, q) => { const velas = Math.min(pf.velas, q); return { velas, ambar: (q - velas) * BT.VELA.ambar }; };
-// Cobra, sorteia e entrega. Devolve null se faltar moeda, sem cobrar nada. Conta restrita não sorteia: anda no passe Padrão.
+// Cobra, sorteia e entrega. Devolve null se faltar moeda, sem cobrar nada. Conta restrita não sorteia: anda no Passe Mercenário.
 BT.acende = (pf, alt, q, S, o) => {
   if (o.restrito) return BT.avanca(pf, alt, q, o); const c = BT.custo(pf, q), s = pf.sorte[alt], est = o.estacao, R = []; if (c.ambar > pf.ambar) return null;
   pf.velas -= c.velas; pf.ambar -= c.ambar; if (s.rota && !est[alt + '5'].includes(s.rota)) s.rota = null; // a rota vale para a estação em que foi escolhida
@@ -285,13 +309,14 @@ BT.BOAS_VINDAS = 1600;
 // Uma expedição inteira na Bruma Rala paga uma vela.
 BT.ambarDaIda = (run, inicio) => { const a = Math.max(0, (run.venceu ? 3 : run.andar) - (inicio || 0)); return Math.round((a * 40 + (run.venceu ? 40 : 0)) * [1, 1.5, 2][run.grau]); };
 // Pacotes da loja. No conceito o pagamento é de mentira; no Roblox cada um é um produto de desenvolvedor em Robux.
+// Preços de 25/12/2026, um terço abaixo dos primeiros. O Passe Herói é cobrado em garantias pelo pacote maior: mudou aqui, muda lá (01d).
 BT.PACOTES = [
-  { id: 'p1', ambar: 60, bonus: 0, reais: 1.9, robux: 19, nome: ['Pitada', 'Pinch'] },
-  { id: 'p2', ambar: 300, bonus: 30, reais: 4.9, robux: 99, nome: ['Punhado', 'Handful'] },
-  { id: 'p3', ambar: 980, bonus: 110, reais: 14.9, robux: 299, nome: ['Bolsa', 'Pouch'] },
-  { id: 'p4', ambar: 1980, bonus: 260, reais: 29.9, robux: 599, nome: ['Caixa', 'Box'] },
-  { id: 'p5', ambar: 3280, bonus: 600, reais: 49.9, robux: 999, nome: ['Baú', 'Chest'] },
-  { id: 'p6', ambar: 6480, bonus: 1600, reais: 99.9, robux: 1999, nome: ['Relicário', 'Reliquary'] }
+  { id: 'p1', ambar: 60, bonus: 0, reais: 1.2, robux: 12, nome: ['Pitada', 'Pinch'] },
+  { id: 'p2', ambar: 300, bonus: 30, reais: 3.2, robux: 65, nome: ['Punhado', 'Handful'] },
+  { id: 'p3', ambar: 980, bonus: 110, reais: 9.9, robux: 199, nome: ['Bolsa', 'Pouch'] },
+  { id: 'p4', ambar: 1980, bonus: 260, reais: 19.9, robux: 399, nome: ['Caixa', 'Box'] },
+  { id: 'p5', ambar: 3280, bonus: 600, reais: 32.9, robux: 665, nome: ['Baú', 'Chest'] },
+  { id: 'p6', ambar: 6480, bonus: 1600, reais: 65.9, robux: 1329, nome: ['Relicário', 'Reliquary'] }
 ];
 // A primeira compra de cada pacote vem em dobro, no lugar do bônus.
 BT.rendePacote = (pf, q) => q.ambar + (pf.compras[q.id] ? q.bonus : q.ambar);
