@@ -127,6 +127,13 @@ for (const povo in BT.POVOS) for (const classe of BT.ORDEM) { const P = BT.POVOS
 // O personagem que a pessoa deixou em uso em cada classe. null é o Humano daquela classe.
 BT.quemEm = (pf, heroi) => { const h = heroi || pf.heroi, id = pf.quem && pf.quem[h], P = BT.PERSONAGENS[id]; return P && P.classe === h && pf.povos[id] != null ? id : null; };
 BT.povoDe = (pf, heroi) => { const id = BT.quemEm(pf, heroi); return id ? BT.PERSONAGENS[id].povo : 'humano'; };
+// Troca o que está em uso, no altar e no baú. Só entra em uso o que a pessoa tem: no Roblox esta conta roda no servidor.
+// Escolher um personagem escolhe também a classe, porque é ele quem vai lutar. A arma muda só na classe dela, e 'classe' devolve a de sempre.
+BT.poeEmUso = (pf, alt, id, classe) => {
+  if (alt === 'acos' && id === 'classe') { if (!BT.HEROIS[classe]) return false; pf.equipa[classe] = null; return true; }
+  const w = (alt === 'povos' ? BT.PERSONAGENS : BT.ARMAS)[id], humano = w && w.povo === 'humano'; if (!w || !humano && (alt === 'povos' ? pf.povos : pf.armas)[id] == null) return false;
+  if (alt === 'povos') { pf.quem[w.classe] = humano ? null : id; pf.heroi = w.classe; } else pf.equipa[w.classe] = id; return true;
+};
 // A classe em que cada povo aparece primeiro no banner. Também diz qual personagem a tela mostrava quando o povo servia às três classes.
 const POSA = { kitsune: 'sombra', draconico: 'campeao', nefilim: 'cavaleiro', vampiro: 'sombra', orc: 'campeao', elfo: 'campeao', anao: 'campeao', minotauro: 'campeao', talorin: 'cavaleiro', goblin: 'sombra' };
 

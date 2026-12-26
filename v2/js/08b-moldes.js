@@ -112,7 +112,8 @@ const MACHADO = {
   pata: [[[.03, 1.0], [.12, .9], [.26, .87], [.38, .94], [.42, 1.1], [.38, 1.27], [.26, 1.34], [.12, 1.3], [.03, 1.2]], [[.34, .9], [.4, .95], [.45, 1.1], [.4, 1.27], [.34, 1.32], [.4, 1.1]]]
 };
 BT.ferro = (F, forma, id) => {
-  const A = FERRO[id], W = BT.ACOS[id]; if (forma === 'montante') {
+  if (id === 'classe') return BT.DACLASSE[forma](F);
+  const A = FERRO[id]; if (forma === 'montante') {
     F.osso(13); cabo(F, -.4, .06, .024, [A.cabo], A.guarda); F.cor(...A.guarda).giro([[.02, -.48], [.044, -.45], [.04, -.4]], 8); F.em(0, .09, 0); F.cor(...A.guarda); F.dois(s => F.curva(F.arco([[s * .02, 0, 0], [s * .14, .01, 0], [s * .23, id === 'inverno' || id === 'trovao' ? .12 : .06, 0]], 4), u => .036 * (1 - u * .55), 6)); F.cor(A.fio, 0, 3); F.bola(.044, .044, .044, 7, 5); F.sai(); A.lam(F, { y0: .12, y1: 1.63, w: .155 * (A.k || 1.1), e: .046 }); if (id === 'gato') { F.cor(OURO, .95); F.em(0, -.53, 0); F.bola(.045, .045, .045, 8, 5); F.sai(); }
   } else if (forma === 'alabarda') {
     F.osso(13); cabo(F, -1.0, 1.06, .024, [A.cabo], null); F.cor(...A.guarda); for (const y of [-.98, -.3, .3, 1.02]) F.lofa([[y - .028, .034], [y + .028, .034]], 8); A.lam(F, { y0: 1.08, y1: 1.84, w: .11 * (A.k || 1.1), e: .037 }); const M = MACHADO[A.mach]; F.cor(...A.aco).chapa(M[0], .036, .16); F.cor(A.fio, 0, 2.6).chapa(M[1], .021);

@@ -752,3 +752,46 @@ svg.mk{font-size:1.4rem;color:#a34a00}
 .notas tr:first-child th{padding:0 .3rem .35rem;text-align:center;color:var(--ink2)}
 .notas td{text-align:center;font:400 1.3rem/1.3 var(--tit)}
 .notas tr+tr>*{border-top:1.5px solid rgba(28,24,56,.2)}
+
+/* ───────── Seu baú ─────────
+   Vão quadrado é lugar de guardar: borda pela raridade, moldura escura e ✓ no que está em uso, apagado no que ainda não veio. O vermelho em volta fica só para o foco. */
+.bau .papel{padding-block:1.2rem 1.1rem}
+.bau .tampa{display:grid;place-items:center;flex:none;width:4.6rem;height:4.6rem;font-size:3rem;color:#ffd257;background:radial-gradient(circle at 50% 26%,#a5683a,#2a1712 82%);border-radius:50%}
+.bau header small{display:block;font-size:1rem;font-weight:500;font-style:italic;line-height:1.25;text-wrap:balance}
+.lin{display:flex;align-items:baseline;gap:.1rem .7rem;margin:.4rem 0 .2rem;line-height:1.2}
+.lin:has(b){min-height:2.75rem;padding-top:.55rem;margin-top:.1rem}
+.lin:has(button){padding-top:0}
+.lin small{font-size:1rem;font-weight:700;color:var(--ink2)}
+.lin b{font:400 1.3rem/1.2 var(--tit)}
+.papel .lin button{margin-left:auto;padding:.2rem 1rem;line-height:1.2}
+.papel .lin [aria-expanded=true]{background:#ffd257;color:#2a1c00}
+.bau .desta{margin:.1rem 0 .5rem}
+.bau .desta .hab{padding-top:0;border-top:0}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.papel .trio button{display:grid;grid-template-columns:3.3rem 1fr;align-items:center;gap:.5rem;padding:.3rem .4rem .45rem;text-align:left;line-height:1.12;color:var(--ink);background:rgba(28,24,56,.1)}
+.papel .trio button:is(:hover,.sobre){color:var(--ink);background:rgba(28,24,56,.24)}
+.papel .trio button[aria-pressed=true]{color:#fff;background:var(--ink);box-shadow:inset 0 -.24rem 0 var(--c)}
+.trio canvas{display:block;width:3.3rem;height:3.3rem;border-radius:50%;background:radial-gradient(circle at 50% 28%,var(--c),#1c1838 85%)}
+.vaos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
+.papel .vaos button,.vaos i{position:relative;display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:.25rem}
+.vaos i{font-size:1.5rem;color:rgba(28,24,56,.2);background:rgba(28,24,56,.06);box-shadow:inset 0 0 0 1.5px rgba(28,24,56,.16)}
+.papel .vaos button{color:#fff;background:radial-gradient(circle at 50% 28%,var(--c),#1c1838 85%)}
+.vaos canvas{display:block;width:100%;height:100%;border-radius:.25rem}
+.papel .vaos .r3{--r:#6fb2e6;box-shadow:inset 0 0 0 2px var(--r)}
+.papel .vaos .r4{--r:#b48cf0;box-shadow:inset 0 0 0 2px var(--r)}
+.papel .vaos .r5{--r:#ffd257;box-shadow:inset 0 0 0 2px var(--r),0 0 .7rem rgba(214,140,20,.55)}
+.papel .vaos button:is(:hover,.sobre){filter:brightness(1.18)}
+.papel .vaos button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--r),0 0 0 .2rem var(--ink)}
+.vaos [aria-pressed=true]::after{content:'✓';position:absolute;right:-.2rem;bottom:-.2rem;width:1.45rem;font:800 1.05rem/1.45rem var(--txt);text-align:center;color:#fff;background:var(--ink);border-radius:.3rem 0 .3rem 0}
+.vaos em{position:absolute;left:.15rem;top:.15rem;min-width:1.25rem;font:400 .92rem/1.25rem var(--tit);text-align:center;color:#2a1c00;background:#ffd257;border-radius:.2rem}
+.papel .vaos .mais{align-content:center;gap:.1rem;font-size:1rem;line-height:1.1;color:var(--ink);background:none;box-shadow:inset 0 0 0 2px rgba(28,24,56,.45)}
+.papel .vaos .mais:is(:hover,.sobre){color:#fff;background:var(--verm);box-shadow:none;filter:none}
+.vaos .mais svg{font-size:1.6rem}
+.mant{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem}
+.mant li{display:grid;grid-template-columns:1.7rem 1fr;column-gap:.4rem;align-items:center;padding:.25rem .2rem .3rem .45rem;line-height:1.15;background:rgba(28,24,56,.08);border-radius:.2rem}
+.mant svg{grid-row:1/3;font-size:1.6rem;color:#a34a00}
+.mant b{font:400 1.12rem/1.15 var(--tit)}
+.mant span{font-size:.98rem;color:var(--ink2);font-weight:700}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.bau .tampa{width:2.9rem;height:2.9rem;font-size:1.9rem}.bau header small{display:none}}
+@media (max-width:640px){.bau .tampa{width:3.6rem;height:3.6rem;font-size:2.4rem}.papel .trio button{grid-template-columns:2.4rem minmax(0,1fr);gap:.3rem;padding-inline:.25rem;font-size:1rem}.trio canvas{width:2.4rem;height:2.4rem}}
+@media (max-width:350px){.papel .trio button{grid-template-columns:1fr;text-align:center}.trio canvas{display:none}}

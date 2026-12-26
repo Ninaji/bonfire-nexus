@@ -21,7 +21,7 @@ BT.Jogo = class {
   constructor() {
     this.tela = D.getElementById('tela'); this.pf = this.le(); BT.lingua = this.pf.lingua ? 1 : 0; D.documentElement.lang = BT.lingua ? 'en' : 'pt-BR';
     this.toque = G.matchMedia('(pointer:coarse)').matches && !G.matchMedia('(any-pointer:fine)').matches; this.q = this.pf.q != null ? this.pf.q : this.toque ? 0 : (navigator.hardwareConcurrency || 4) >= 8 ? 2 : 1; this.raiz = D.getElementById('telas'); if (this.toque) this.raiz.classList.add('toque');
-    this.img = new BT.Imagem(this.tela, this.q); this.img.escolhida = this.pf.q != null; this.pal = new BT.Palco(this.img); this.som = new BT.Som(this.pf); this.pal.som = e => this.som.ev(e, this.b); this.ui = new BT.Telas(this.raiz, this); this.ui.hud.hidden = true; this.alt = new BT.Altar(this); this.jan = new BT.Janela(this);
+    this.img = new BT.Imagem(this.tela, this.q); this.img.escolhida = this.pf.q != null; this.pal = new BT.Palco(this.img); this.som = new BT.Som(this.pf); this.pal.som = e => this.som.ev(e, this.b); this.ui = new BT.Telas(this.raiz, this); this.ui.hud.hidden = true; this.alt = new BT.Altar(this); this.bau = new BT.Bau(this); this.jan = new BT.Janela(this);
     this.k = new Set(); this.ap = {}; this.seg = {}; this.stk = { x: 0, y: 0, cx: 0, cy: 0 }; this.est = 'carrega'; this.erros = 0; this.grau = lim(this.pf.grau | 0, 0, 2); this.ts = performance.now(); this.tam(); this.comandos(); this.laco = this.laco.bind(this); requestAnimationFrame(this.laco);
   }
   // Esta versão guarda em separado. Na primeira visita ela copia o progresso da versão anterior, sem mexer nele.
@@ -33,7 +33,7 @@ BT.Jogo = class {
   async monta(P, b, tit, sub, sil, antes) {
     this.est = 'carrega'; this.limpa(); this.ui.fecha(1); this.ui.zera(); this.ui.hud.hidden = true; this.ui.carga(tit, sub, sil); this.b = null; await quadro(); await quadro();
     const cen = BT.cenario(P); let t0 = performance.now(); for (const u of cen.monta()) { this.ui.andou(u * .8); if (performance.now() - t0 > 12) { await quadro(); t0 = performance.now(); } }
-    this.pal.entra(P, cen, b); if (antes) await antes(); this.pal.quadro(.016, .016); this.ui.andou(.95); await quadro(); this.pal.quadro(.016, .016); this.ui.andou(1); await quadro(); await quadro(); this.b = b; this.ts = performance.now();
+    cen.encheBau(this.pf); this.pal.entra(P, cen, b); if (antes) await antes(); this.pal.quadro(.016, .016); this.ui.andou(.95); await quadro(); this.pal.quadro(.016, .016); this.ui.andou(1); await quadro(); await quadro(); this.b = b; this.ts = performance.now();
   }
   async abre() {
     this.nex = BT.gerarNexus(); await this.monta(this.nex, null, 'Bonfire Nexus', t(X.conceito), '', async () => {
@@ -98,11 +98,12 @@ BT.Jogo = class {
   conversa(n, exp) {
     const a = n.acao, h = this.b.her; this.est = 'conversa'; this.solta(); this.pal.esconde = true; h.trava = null; const s = Math.sin(n.yaw), c = Math.cos(n.yaw); this.larg = a === 'velas' ? 35 : 31;
     const alt = a === 'fogueira' ? .9 : 1.35; this.enq(n.x + s * 3.5 - c * .9, n.y + alt + .35, n.z + c * 3.5 + s * .9, n.x, n.y + alt, n.z, 40);
-    const sai = () => { this.ui.fecha(1); this.pal.esconde = false; this.dem = null; const cm = this.pal.cam; if (cm.fixa) { const p = [...cm.o], l = [...cm.l], f = cm.fov; cm.fixa = null; cm.cena(.55, () => ({ p, a: l, fov: f }), { ent: .001, sai: .54, mudo: 1 }); } this.est = 'nexus'; this.prende(); };
+    const sai = () => { this.ui.fecha(1); this.pal.esconde = false; this.dem = null; this.pal.cen.encheBau(this.pf); const cm = this.pal.cam; if (cm.fixa) { const p = [...cm.o], l = [...cm.l], f = cm.fov; cm.fixa = null; cm.cena(.55, () => ({ p, a: l, fov: f }), { ent: .001, sai: .54, mudo: 1 }); } this.est = 'nexus'; this.prende(); };
     if (a === 'fogueira') { const f = () => this.ui.fogueira((x, v) => { if (x !== 'compra') return sai(); const m = BT.MELHORIAS[v], q = this.pf.melhorias[v] || 0, pr = m.preco[q]; if (q < m.max && this.pf.brasas >= pr) { this.pf.brasas -= pr; this.pf.melhorias[v] = q + 1; this.salva(); this.som.toca('fogo', { v: .6, w: .3 }); this.pal.ef.jato(3, 26, 0, .6, 0, { raio: 1, v0: 1, v1: 5, sobe: 1, t0: .6, t1: 1.6, s0: .1, s1: .3, cor: ['ff7a2e', 'ffc060'], g: -3 }); this.refaz(); } f(); }); f(); }
     else if (a === 'arsenal') { let id = this.pf.heroi, aba = 'classe', bateu = false; const f = () => this.ui[aba === 'forja' ? 'forja' : 'arsenal'](...(aba === 'forja' ? [] : [id]), (x, v) => { if (x === 'aba') { aba = v; f(); } else if (x === 'forja') { if (BT.forjar(this.pf, v)) { bateu = true; this.salva(); this.som.toca('aparo', { v: .55, w: .4 }); this.som.toca('fogo', { v: .35, w: .3 }); this.pal.ef.jato(3, 24, -16.45, 1.5, 4.45, { raio: .4, v0: 1, v1: 4, sobe: 1.4, t0: .4, t1: 1.2, s0: .06, s1: .18, cor: ['ff7a2e', 'ffc060'], g: 2 }); } f(); } else if (x === 'classe') { id = v; this.mostra(id); f(); } else if (x === 'usar') { this.pf.heroi = v; this.salva(); this.refaz(1); this.som.toca('aparo', { v: .4, w: .4 }); sai(); } else { if (bateu || this.b.run.heroi !== this.pf.heroi) this.refaz(1); sai(); } }); this.onde = { x: h.x, z: h.z, yaw: h.yaw }; this.mostra(id); f(); }
     else if (a === 'expedicao') { let ex = exp || this.pf.exp; const f = () => this.ui.expedicao(ex, this.grau, (x, v) => { if (x === 'exp') { ex = v; this.pf.viu[ex] = 1; f(); } else if (x === 'grau') { this.grau = this.pf.grau = +v; this.salva(); f(); } else if (x === 'partir') { this.pal.esconde = false; this.prende(); this.comeca(+v, this.grau, false, ex); } else sai(); }); f(); }
     else if (a === 'velas') { this.onde = { x: h.x, z: h.z, yaw: h.yaw }; this.alt.entra(sai); }
+    else if (a === 'bau') this.bau.entra(sai);
     else this.ui.feitos(() => sai());
   }
   // Depois de comprar ou trocar de classe, o corpo e o placar mudam na hora.
@@ -130,11 +131,11 @@ BT.Jogo = class {
     // Com o mouse solto ou o celular em pé, a luta espera.
     const a = b.t; if (!(joga && this.jan.espera())) b.passo(dt, en); this.ap = {}; for (const e of b.drena()) { p.ev(e); this.som.ev(e, b); this.ui.ev(e, b); if (e.t === 'bencao') this.bencao(); if (this.lic >= 0) this.licao(e); }
     if (this.b !== b) return; if (this.alt.r) this.alt.quadro(dt); if (this.alt.espera.length) this.alt.retrata(); p.quadro(dt, b.t - a); this.ui.quadro(dt, b, this.img.cam); if (this.dedos) this.dedos.quadro(b); this.clima(b); this.passaLicao(dt);
-    if (this.est === 'nexus') this.vizinho(b); else this.ui.prox = null;
+    if (b.nexus) this.bau.quadro(dt, b.her); if (this.est === 'nexus') this.vizinho(b); else this.ui.prox = null;
     this.ui.aviso(!joga || p.cam.cin && !p.cam.cin.mudo ? '' : this.robo ? t(this.toque ? X.roboT : X.robo) : '');
     if (b.fim && this.est === 'andar') { this.fimT += dt; if (b.fim === 'andar' && this.fimT > 1.1) { const run = this.run; run.andar++; run.hp = Math.min(run.max, run.hp + Math.round(run.max * .2)); this.andar(); } else if (b.fim === 'derrota' && this.fimT > 3.3 || b.fim === 'vitoria' && this.fimT > 1.6) this.resultado(); }
   }
-  vizinho(b) { const h = b.her; let m = 3, q = null; for (const n of this.nex.gente) { const d = Math.hypot(n.x - h.x, n.z - h.z); if (d < m) { m = d; q = n; } } if (!q) for (const n of this.nex.portais) { const d = Math.hypot(n.x - h.x, n.z - h.z); if (d < 3.4) { q = n; n.portal = 1; } } this.ui.prox = q; if (this.ap2) { this.ap2 = 0; if (q && !q.portal) this.conversa(q); else if (q && q.ativo) this.conversa(this.nex.gente.find(n => n.acao === 'expedicao'), q.id); } }
+  vizinho(b) { const h = b.her; let m = 3, q = null; for (const n of this.nex.gente.concat(this.nex.coisas)) { const d = Math.hypot(n.x - h.x, n.z - h.z); if (d < m) { m = d; q = n; } } if (!q) for (const n of this.nex.portais) { const d = Math.hypot(n.x - h.x, n.z - h.z); if (d < 3.4) { q = n; n.portal = 1; } } this.ui.prox = q; if (this.ap2) { this.ap2 = 0; if (q && !q.portal) this.conversa(q); else if (q && q.ativo) this.conversa(this.nex.gente.find(n => n.acao === 'expedicao'), q.id); } }
   // A música segue a luta: quanto mais gente em volta, mais instrumentos.
   clima(b) {
     const s = this.som, h = b.her, c = this.pal.cam; s.ouv.x = h.x; s.ouv.z = h.z; s.ouv.yaw = c.yaw; if (b.nexus) { s.fogo = 1 / (1 + Math.max(0, Math.hypot(h.x, h.z) - 3) * .14); return; } s.fogo = 0; if (this.est !== 'andar') return; const q = b.P.salas[b.salaAtual]; if (b.fim === 'derrota') return s.clima('tenso', .1); if (b.resta != null) return s.clima('calmo', .3); if (!q || q.estado !== 'luta') return s.clima('tenso', .3); const of = q.ofi && q.ofi.vivo ? q.ofi : null; if (q.tipo === 'arena' && !of) return s.clima('tenso', .4);
