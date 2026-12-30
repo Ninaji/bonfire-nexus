@@ -1,0 +1,173 @@
+/* Carta de viagem • títulos, papel, abas, graus e comandos da expedição. */
+.mapa-aventura{background:#12102699;display:grid;padding:2.5vh 2.5vw;overflow:hidden}
+.mapa-aventura .carta-folha{display:grid;grid-template-rows:auto minmax(0,1fr);box-shadow:0 .6rem 3rem #100929aa;animation:folha .26s ease-out;min-height:0;min-width:0}
+.carta-folha header,.carta-mapa footer,.carta-local{display:flex;gap:.9rem;align-items:center}
+.carta-folha header{padding:.65rem 1.3rem .66rem 1.65rem;border-bottom:1px solid #1c183846}
+.carta-folha header span{margin-left:auto;color:var(--ink2);font-weight:700;font-size:1.12rem}
+.carta-folha .x{width:44px;font-size:1.32rem}
+.carta-corpo{display:grid;grid-template-columns:minmax(0,1fr) clamp(23rem,34vw,29rem);min-height:0}
+.carta-mapa{display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:1rem 1.35rem 1rem 1.65rem;min-height:0;min-width:0}
+.carta-mapa .abas{grid-template-columns:repeat(5,1fr) 1.7fr;margin-bottom:.75rem}
+.carta-mapa .abas button{padding-inline:.2rem}
+.carta-mapa footer{padding-top:.75rem}
+.carta-mapa footer .carta-ato{margin:0}
+.carta-progresso{white-space:nowrap;color:var(--ink2)}
+.carta-mapa footer button{margin-left:auto;white-space:nowrap}
+.carta-mapa .carta-mundo{position:relative;container-type:size;box-shadow:inset 0 0 0 2px #463d66;isolation:isolate;overflow:hidden}
+.carta-mundo{touch-action:none;user-select:none;cursor:grab;background:#173f54}
+.carta-mundo.arrasta,.carta-mundo.arrasta *{cursor:grabbing}
+.cin-comandos{position:absolute;right:.7rem;top:.7rem;display:grid;gap:2px}
+.carta-mundo:is([data-ato="2"],[data-ato="3"]) .cin-comandos{grid-auto-flow:column;top:auto;bottom:.7rem}
+.carta-mundo[data-ato="2"] .cin-comandos{left:.7rem;right:auto}
+.cin-comandos button[data-a]{display:grid;place-items:center;background:#f6eedce8;color:var(--ink);border:1px solid #1c183855;padding:.34rem;min-height:0;min-width:0;width:clamp(26px,5cqw,36px);height:clamp(26px,5cqw,36px);box-shadow:0 1px .2rem #17081250}
+.cin-comandos button[data-a]:is(:hover,:focus-visible){background:var(--ink);color:white}
+.cin-comandos svg{width:100%;height:100%}
+@container (max-height:245px) or (max-width:425px){
+ .cin-comandos{grid-auto-flow:column;top:.48rem;right:.48rem}
+ .cin-comandos button[data-a]{width:23px;height:23px;padding:.27rem}
+}
+@container (max-height:165px){
+ .cin-comandos{grid-template-rows:repeat(2,auto)}
+ .cin-comandos button[data-a]{width:21px;height:21px}
+}
+.cin-legenda{position:absolute;transform:translate(-50%,calc(-100% - .65rem));padding:.2rem .44rem;color:white;background:#201933e8;font-weight:700;max-width:48%;text-align:center;pointer-events:none}
+.carta-costa .cin-pontos g:hover{filter:drop-shadow(0 0 3px white)}
+.carta-mundo.distante .marco.marco{min-width:0;min-height:0;transform:translate(-50%,-50%);width:clamp(14px,3cqw,24px);height:clamp(14px,3cqw,24px);background:var(--ink);border:2px solid #fff4d2;box-shadow:0 1px 3px #19122caa;border-radius:50%}
+.carta-mundo.distante .marco[aria-pressed=true]{background:var(--verm);z-index:1}
+.carta-mundo.distante .marco .carta-lugar{display:none}
+.carta-mundo.distante .marco span{position:absolute;width:max-content;top:103%;pointer-events:none;visibility:hidden}
+.carta-mundo.distante .marco:is(:focus-visible,:hover,[aria-pressed=true]) span{visibility:visible}
+.carta-mundo.distante .marco:is(:focus-visible,:hover){z-index:2}
+.carta-costa,.carta-mundo::after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.carta-mundo::after{content:"";background:var(--fibra),radial-gradient(ellipse,#34245200 44%,#47355523);box-shadow:inset 0 0 0 2px #38305388,inset 0 0 0 5px #f1e6d298,inset 0 0 0 6px #38305377;pointer-events:none}
+.carta-mundo .marco.marco{display:grid;justify-items:center;min-width:44px;min-height:44px;width:max-content;background:none;color:var(--ink);position:absolute;left:var(--u);top:var(--v);padding:0;transform:translate(-50%,-60%);gap:0;outline:none}
+.carta-mundo .marco span{display:flex;gap:.28em;align-items:center;justify-content:center;font:400 clamp(12px,2.1cqw,1.1rem)/1.14 var(--tit);padding:.21em .54em .27em;background:#f7f1e3ed;box-shadow:0 1px 0 #2017357a;max-width:24cqw;text-wrap:balance}
+.carta-mundo .marco span svg,.carta-local span svg{flex:none;width:.85em;height:.85em}
+.carta-lugar{width:clamp(38px,min(12.2cqw,19cqh),6.75rem);height:auto;filter:drop-shadow(0 .13rem .08rem #34243447);transition:transform .18s}
+.marco.trancado .carta-lugar{filter:saturate(.55)}
+.carta-mundo .marco[aria-pressed=true] span{background:var(--ink);box-shadow:0 .22em var(--verm);color:#fff}
+.carta-mundo .marco:is(.sobre,:hover) .carta-lugar,.carta-mundo .marco[aria-pressed=true] .carta-lugar{transform:scale(1.1) translateY(-4%)}
+.carta-mundo .marco:is(:hover,.sobre) span,.carta-mundo .marco:focus-visible span,.mando .carta-mundo .marco:focus span{outline:.15em solid var(--verm);outline-offset:2px}
+.carta-mundo .marco.agora::before{content:"";position:absolute;top:-.8rem;border-left:.6rem solid transparent;border-right:.6rem solid transparent;border-top:.91rem solid var(--verm);filter:drop-shadow(0 .08rem .05rem white)}
+@container (max-width:555px){
+ .carta-mundo .marco span{font:800 1rem/1.04 var(--txt);gap:.19em;padding:.16em .31em;max-width:28cqw}
+ .carta-mundo[data-ato="3"] .marco span{max-width:22cqw;font-size:clamp(11px,2.9cqw,13px)}
+ .carta-mundo .marco span svg{width:.7em;height:.7em}
+ .carta-mundo .marco.marco{transform:translate(-50%,-49%)}
+}
+@container (max-height:266px){
+ .carta-mundo .marco span{font:800 12px/1.06 var(--txt);padding:.14em .28em}
+ .carta-mundo .marco.marco{transform:translate(-50%,-49%)}
+ .carta-mundo .marco.agora::before{top:-.2rem;border-width:.44rem .34rem 0}
+ .carta-mundo .carta-lugar{width:min(11cqw,16.5cqh)}
+}
+.carta-margem{border-left:1px solid #1c18382e;padding:1.25rem 1.5rem;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+.carta-local{justify-content:space-between;font-size:1.14rem;color:var(--ink2);font-weight:700}
+.carta-local span{display:flex;align-items:center;gap:.3rem;white-space:nowrap;font-size:1rem;color:#a12b1a}
+.carta-margem h2{margin:.46rem 0 .5rem}
+.carta-margem .andares{flex:1;min-height:6rem;overflow:auto;scrollbar-width:thin}
+.carta-margem .andares li{grid-template-columns:2.3rem 1fr;padding-block:.47rem}
+.carta-margem .andares span{margin-top:.13rem}
+.carta-margem .carta-partida h3{margin:.75rem 0 .5rem}
+.carta-margem .atalho{font-size:1rem;gap:.42rem;justify-content:center}
+.carta-margem .atalho button{padding-inline:.6rem}
+.carta-margem .carta-trava{padding:.5rem .65rem;line-height:1.19;background:#ab402715;border-left:.2rem solid var(--verm)}
+@media (min-aspect-ratio:1/1) and (max-height:710px){
+ .mapa-aventura{padding:0}
+ .carta-folha header{padding-block:.2rem}
+ .carta-margem,.carta-mapa{padding:.8rem 1rem}
+ .carta-margem h2{font-size:1.49rem;margin:.25rem 0}
+ .carta-margem .andares li{padding-block:.4rem}
+ .carta-margem .atalho,.carta-margem .vai{margin-top:.5rem}
+}
+@media (min-aspect-ratio:1/1) and (max-width:1024px){
+ .mapa-aventura{padding:0}
+ .carta-corpo{grid-template-columns:minmax(0,1fr) 38vw}
+ .carta-margem,.carta-mapa{padding:.75rem}
+ .carta-mapa .abas button,.carta-mapa footer .carta-ato,.carta-mapa footer button{font-size:1rem}
+ .carta-margem .graus button,.carta-margem .atalho button{padding-inline:.26rem}
+ .carta-margem .atalho{font-size:.91rem}
+}
+@media (min-aspect-ratio:1/1) and (max-height:515px){
+ .carta-folha header{padding:.09rem .6rem .09rem 1rem}
+ .carta-folha header h2,.carta-margem h2{font-size:1.23rem}
+ .carta-margem,.carta-mapa{padding:.48rem .75rem}
+ .carta-mapa .abas{margin-bottom:.44rem}
+ .carta-mapa footer{padding-top:.4rem}
+ .carta-mapa .abas button,.carta-mapa footer button{min-height:2.5rem;padding:.3rem .4rem}
+ .carta-local,.carta-local span,.carta-margem .andares span{font-size:.93rem}
+ .carta-margem .andares{margin-top:.2rem;min-height:3.5rem}
+ .carta-margem .andares li{padding:.2rem 0;grid-template-columns:1.6rem 1fr}
+ .carta-margem .andares em{font-size:1.28rem}
+ .carta-margem .andares b,.carta-margem .carta-partida h3{font-size:1rem;margin:.12rem 0}
+ .carta-margem .graus{gap:.3rem}
+ .carta-margem .graus button{padding:.21rem .15rem;font-size:.92rem;min-height:2.68rem}
+ .carta-margem .vai,.carta-margem .atalho{margin-top:.39rem;flex-wrap:nowrap}
+ .carta-margem .vai{min-height:2.52rem;font-size:1.22rem}
+ .carta-margem .atalho button{white-space:nowrap;min-height:2.3rem}
+}
+@media(max-aspect-ratio:1/1){
+ .mapa-aventura{padding:0}
+ .carta-corpo{grid-template-columns:1fr;grid-template-rows:minmax(17rem,51%) minmax(20rem,1fr);overflow:auto}
+ .carta-folha header{padding:.18rem .86rem}
+ .carta-folha header h2{font-size:1.26rem}
+ .carta-folha header span{font-size:1rem}
+ .carta-margem,.carta-mapa{padding:.48rem .75rem}
+ .carta-mapa .abas{margin-bottom:.45rem;grid-template-columns:repeat(5,1fr) 2.6fr}
+ .carta-mapa footer{padding-top:.36rem;gap:.37rem}
+ .carta-mapa .abas button,.carta-mapa footer button,.carta-mapa footer .carta-ato{font-size:1rem;min-height:0;padding:.5rem .22rem}
+ .carta-margem{border-top:1px solid #1c183837}
+ .carta-margem h2{font-size:1.34rem;margin:.2rem 0}
+ .carta-margem .andares{margin-top:.27rem;min-height:3.5rem}
+ .carta-margem .andares li{padding:.2rem 0;grid-template-columns:1.82rem 1fr}
+ .carta-margem .andares em{font-size:1.26rem}
+ .carta-margem .andares b,.carta-margem .carta-partida h3{font-size:1rem;margin:.2rem 0}
+ .carta-margem .vai,.carta-margem .atalho{margin-top:.47rem;min-height:2.6rem}
+ .carta-margem .graus button{font-size:.93rem;padding:.2rem}
+ .carta-margem .atalho{font-size:.93rem;gap:.33rem}
+ .carta-margem .atalho button{min-height:2.3rem;padding-inline:.36rem}
+}
+@media(max-height:435px),(max-aspect-ratio:1/1) and (max-height:730px){
+ .carta-margem .carta-partida{display:grid;grid-template-columns:36% 1fr;column-gap:.5rem;align-items:stretch}
+ .carta-partida h3,.carta-partida .graus{grid-column:1/-1}
+ .carta-margem .atalho{display:grid;grid-template-columns:1fr 1fr;gap:.16rem .27rem;text-align:center;font-size:.84rem;line-height:1.06}
+ .carta-margem .atalho span{grid-column:1/-1}
+ .carta-margem .atalho button{min-height:2rem;padding:.12rem}
+ .carta-margem .carta-trava{font-size:.96rem;padding:.2rem .4rem}
+ .carta-margem .andares{min-height:2.5rem}
+ .carta-margem .vai{padding-inline:.2rem}
+}
+@media(max-height:365px),(max-width:345px){
+ .carta-corpo .carta-margem{padding:.21rem .42rem}
+ .carta-margem .carta-local,.carta-margem .carta-local span{font-size:.9rem}
+ .carta-margem h2{font-size:1.11rem;line-height:1.01}
+ .carta-margem .graus button{font-size:.85rem;min-height:2.55rem;padding:.14rem .08rem}
+ .carta-margem .carta-partida{grid-template-columns:32% 1fr}
+ .carta-margem .carta-trava{font-size:.9rem}
+}
+@media(max-aspect-ratio:1/1) and (max-height:630px){
+ .carta-corpo{grid-template-rows:minmax(16rem,46%) minmax(18rem,1fr)}
+}
+
+
+.carta-margem .andares strong{margin-inline-end:.18em}
+/* Os três trechos da história dividem a margem com os controles do mapa. */
+@media (min-aspect-ratio:1/1) and (min-height:650px) {
+ .carta-margem{padding:.7rem 1rem}
+ .carta-margem h2{font-size:1.67rem;margin:.26rem 0}
+ .carta-margem .andares{margin-top:.3rem}
+ .carta-margem .andares li{grid-template-columns:1.84rem 1fr;gap:.52rem;padding-block:.35rem}
+ .carta-margem .andares em{font-size:1.58rem}
+ .carta-margem .andares b{line-height:1.1}
+ .carta-margem .andares span{font-size:max(15px,.96rem);line-height:1.2}
+ .carta-margem .carta-trava{padding:.3rem .42rem;font-size:.9rem}
+ .carta-margem .carta-partida h3{margin:.36rem 0}
+ .carta-margem .atalho,.carta-margem .vai{margin-top:.55rem}
+}
+
+@media (min-aspect-ratio:1/1) and (min-height:650px) and (max-height:810px) {
+ .carta-margem:has(.carta-trava){padding-block:.42rem}
+ .carta-margem:has(.carta-trava) .andares li{padding-block:.19rem}
+ .carta-margem:has(.carta-trava) .andares span{line-height:1.16}
+ .carta-margem .carta-trava{margin:0}
+}

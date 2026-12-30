@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bonfire Nexus v3</title>
+<meta name="description" content="Conceito jogável de um jogo de ação em 3D para o navegador. Quem joga sai de um Nexus com fogueira e portais, escolhe entre subir um castelo cujas salas mudam de lugar e descer dos terraços de Velaryn até o esgoto de um dragão, enfrenta centenas de inimigos e oficiais e chega ao chefe. Tem três classes, bênçãos, melhorias permanentes, missões, mapa, som próprio e textos em português e inglês. Esta versão ensaia o Altar das Velas, um sorteio de povos com habilidade e de armas com efeito, com garantia e chances na tela. O pagamento é de mentira: nada é cobrado e nenhum dado é pedido.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a16">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&family=Reggae+One&display=swap">
+<link rel="stylesheet" href="estilo.css?v=40">
+<link rel="stylesheet" href="mapa-aventura.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e0c18'/%3E%3Cpath d='M17 4c1 5 7 7 7 14a8 8 0 0 1-16 0c0-4 3-6 4-9 1 2 2 3 3 3 1-2 2-5 2-8z' fill='%23dc412b'/%3E%3Cpath d='M16.5 15c.5 3 3.5 4 3.5 7a4 4 0 0 1-8 0c0-3 3-4 4.5-7z' fill='%23ffe08a'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="tela" tabindex="-1" aria-label="Bonfire Nexus"></canvas>
+<div id="telas"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tinta" x="-6%" y="-20%" width="112%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".008 .16" numOctaves="3" seed="11" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="38" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js"></script>
+<script src="js/01-regras.js?v=6"></script>
+<script src="js/01b-sorteio.js?v=40"></script>
+<script src="js/01d-passe.js?v=6"></script>
+<script src="js/01c-velaryn.js?v=6"></script>
+<script src="js/02-planta.js?v=38"></script>
+<script src="js/03-batalha.js?v=9"></script>
+<script src="js/03b-dragao.js?v=6"></script>
+<script src="js/04-malha.js?v=6"></script>
+<script src="js/05-elenco.js?v=40"></script>
+<script src="js/05b-trupe.js?v=6"></script>
+<script src="js/05c-velaryn.js?v=6"></script>
+<script src="js/05d-dragao.js?v=6"></script>
+<script src="js/06-pose.js?v=11"></script>
+<script src="js/06b-velaryn.js?v=6"></script>
+<script src="js/06c-dragao.js?v=6"></script>
+<script src="js/07-cenario.js?v=9"></script>
+<script src="js/07b-velaryn.js?v=6"></script>
+<script src="js/07c-cruz.js?v=6"></script>
+<script src="js/07d-bau.js?v=1"></script>
+<script src="js/08-efeitos.js?v=11"></script>
+<script src="js/08b-moldes.js?v=40"></script>
+<script src="js/09-imagem.js?v=7"></script>
+<script src="js/10-som.js?v=10"></script>
+<script src="js/10b-velaryn.js?v=6"></script>
+<script src="js/10c-centelhas.js?v=3"></script>
+<script src="js/11-palco.js?v=27"></script>
+<script src="js/11b-velaryn.js?v=6"></script><script src="js/11c-cruz.js?v=6"></script>
+<script src="js/10d-gravacoes.js?v=3"></script>
+<script src="js/11d-acentos.js?v=8"></script>
+<script src="js/11e-corte.js?v=9"></script>
+<script src="js/11f-aura.js?v=2"></script>
+<script src="js/11g-giro.js?v=3"></script>
+<script src="js/11h-meteoro.js?v=3"></script>
+<script src="js/x-00-lei.js"></script>
+<script src="js/x-02-atlas-regras.js?v=7"></script>
+<script src="js/x-03-leis-regras.js?v=1"></script>
+<script src="js/x-04-bestiario-regras.js?v=28"></script>
+<script src="js/x-cenarios-campanha.js?v=2" data-base-campanha></script>
+<script src="js/x-agramar.js?v=2" data-locais="x01"></script>
+<script src="js/x-vilaterra.js?v=1" data-locais="x02"></script>
+<script src="js/x-brinvalde.js?v=3" data-locais="x03" data-usa-kit></script>
+<script src="js/x-terras-ferteis.js?v=4" data-locais="x04" data-usa-kit></script>
+<script src="js/x-porto-espolio.js?v=4" data-locais="x05" data-usa-kit></script>
+<script src="js/x-kit-locais.js?v=6" data-kit-locais></script>
+<script src="js/x-marcos-locais.js?v=3" data-marcos-locais></script>
+<script src="js/x-nau-tremaynor.js?v=2" data-nau-tremaynor></script>
+<script src="js/x06-nau-viva.js?v=1"></script>
+<script src="js/x06-azul.js?v=1"></script>
+<script src="js/x-vigilia-tremaynor.js?v=1" data-vigilia-tremaynor></script>
+<script src="js/x-crepusculo.js?v=1" data-crepusculo></script>
+<script src="js/x-lunareth.js?v=1" data-lunareth></script>
+<script src="js/x-locais.js?v=13" data-locais="x06 x07 x08" data-usa-kit data-usa-marcos></script>
+<script src="js/x-mirnalor.js?v=1" data-marco="x09"></script>
+<script src="js/x-floresta-eterna.js?v=5" data-locais="x09" data-usa-kit data-usa-marcos></script>
+<script src="js/x-oficina-velino.js?v=1" data-marco="x10"></script>
+<script src="js/x-casa-pustula.js?v=5" data-locais="x10" data-usa-kit data-usa-marcos></script>
+<script src="js/x-qasr.js?v=1" data-marco="x11"></script>
+<script src="js/x-dharramir.js?v=5" data-locais="x11" data-usa-kit data-usa-marcos></script>
+<script src="js/x-sairajah-marcos.js?v=1" data-marco="x12"></script>
+<script src="js/x-sairajah.js?v=6" data-locais="x12" data-usa-kit data-usa-marcos></script>
+<script src="js/x-deserto-das-nagas-marcos.js?v=1" data-marco="x13"></script>
+<script src="js/x-deserto-das-nagas.js?v=4" data-locais="x13" data-usa-kit data-usa-marcos></script>
+<script src="js/x-qassir.js?v=1" data-marco="x14"></script>
+<script src="js/x-qassirah.js?v=6" data-locais="x14" data-usa-kit data-usa-marcos></script>
+<script src="js/x-azhur.js?v=1" data-marco="x15"></script>
+<script src="js/x-nehrasa.js?v=5" data-locais="x15" data-usa-kit data-usa-marcos></script>
+<script src="js/x-fornalha.js?v=1" data-marco="x16"></script>
+<script src="js/x-zahrak.js?v=7" data-locais="x16" data-usa-kit data-usa-marcos></script>
+<script src="js/x-estaleiro.js?v=1" data-marco="x17"></script>
+<script src="js/x-tarnubek.js?v=2" data-locais="x17" data-usa-kit data-usa-marcos></script>
+<script src="js/x-peneiras.js?v=1" data-marco="x18"></script>
+<script src="js/x-khazrundel.js?v=1" data-locais="x18" data-usa-kit data-usa-marcos></script>
+<script src="js/x-guincho.js?v=1" data-marco="x19"></script>
+<script src="js/x-drumhuldar.js?v=1" data-locais="x19" data-usa-kit data-usa-marcos></script>
+<script src="js/x-guarda.js?v=1" data-marco="x20"></script>
+<script src="js/x-skjoldrun.js?v=1" data-locais="x20" data-usa-kit data-usa-marcos></script>
+<script src="js/x-thrumgard.js?v=1" data-marco="x21"></script>
+<script src="js/x-volgranndur.js?v=1" data-locais="x21" data-usa-kit data-usa-marcos></script>
+<script src="js/x-fulgor.js?v=1" data-marco="x22"></script>
+<script src="js/x-kaldorae.js?v=1" data-locais="x22" data-usa-kit data-usa-marcos></script>
+<script src="js/x-lazuli.js?v=1" data-marco="x23"></script>
+<script src="js/x-vaurin.js?v=1" data-locais="x23" data-usa-kit data-usa-marcos></script>
+<script src="js/x-cornijas.js?v=1" data-marco="x24"></script>
+<script src="js/x-vyrmheim.js?v=2" data-locais="x24" data-usa-kit data-usa-marcos></script>
+<script src="js/x-veias.js?v=1" data-marco="x25"></script>
+<script src="js/x-zarkantar.js?v=1" data-locais="x25" data-usa-kit data-usa-marcos></script>
+<script src="js/x-pendao.js?v=1" data-marco="x26"></script>
+<script src="js/x-terras-devastadas.js?v=1" data-locais="x26" data-usa-kit data-usa-marcos></script>
+<script src="js/x-campana.js?v=2" data-marco="x27"></script>
+<script src="js/x-santalmira.js?v=3" data-locais="x27" data-usa-kit data-usa-marcos></script>
+<script src="js/x-voto-plumado.js?v=1" data-marco="x28"></script>
+<script src="js/x-shinomori.js?v=1" data-locais="x28" data-usa-kit data-usa-marcos></script>
+<script src="js/x-anel-de-raiz.js?v=1" data-marco="x29"></script>
+<script src="js/x-bordos.js?v=1" data-locais="x29" data-usa-kit data-usa-marcos></script>
+<script src="js/x-casa-da-moeda.js?v=1" data-marco="x30"></script>
+<script src="js/x-fenda-salgada.js?v=2" data-locais="x30" data-usa-kit data-usa-marcos></script>
+<script src="js/12-telas.js?v=40"></script>
+<script src="icones/atlas.js"></script>
+<script src="js/x-icones.js"></script>
+<script src="js/12b-altar.js?v=40"></script>
+<script src="js/12d-passe.js?v=6"></script>
+<script src="js/12e-bau.js?v=1"></script>
+<script src="js/12c-janela.js?v=6"></script>
+<script src="js/13-jogo.js?v=40"></script>
+<script src="js/x-bestiario-palco.js?v=2"></script>
+<script src="js/x17-automatos.js?v=1"></script>
+<script src="js/x04-seara.js?v=2"></script>
+<script src="js/x07-hemofaga.js?v=1"></script>
+<script src="js/x07-porteiro.js?v=1"></script>
+<script src="js/x07-ceifeiro.js?v=1"></script>
+<script src="js/x07-torre.js?v=2"></script>
+<script src="js/x10-casa.js?v=3"></script>
+<script src="js/x08-espelho.js?v=1"></script>
+<script src="js/x09-folha.js?v=1"></script>
+<script src="js/x-variantes.js?v=1"></script>
+<script src="js/x01-vigilia.js?v=1"></script>
+<script src="js/x02-estrada.js?v=1"></script>
+<script src="js/x03-passagem.js?v=1"></script>
+<script src="js/x03-sinais.js?v=1"></script>
+<script src="js/x05-carga.js?v=1"></script>
+<script src="js/x06-tremaynor.js?v=1"></script>
+<script src="js/x06-escaler.js?v=1"></script>
+<script src="js/x-mapa-aventura.js?v=14"></script>
+<script src="js/x-campanha-palco.js?v=11"></script>
+<script src="js/x06-casco.js?v=3"></script>
+<script src="js/x11-tremor.js?v=1"></script>
+<script src="js/x12-siroco.js?v=1"></script>
+<script src="js/x13-escamas.js?v=1"></script>
+<script src="js/x14-cristais.js?v=1"></script>
+<script src="js/x15-miragens.js?v=1"></script>
+<script src="js/x16-vidro.js?v=1"></script>
+<script src="js/x17-recife.js?v=1"></script>
+<script src="js/x18-ossario.js?v=1"></script>
+<script src="js/x19-pedra.js?v=1"></script>
+<script src="js/x20-guarda.js?v=1"></script>
+<script src="js/x21-volgran.js?v=2"></script>
+<script src="js/x22-trama.js?v=1"></script>
+<script src="js/x23-coro.js?v=1"></script>
+<script src="js/x24-ninho.js?v=3"></script>
+<script src="js/x25-pulso.js?v=1"></script>
+<script src="js/x26-coluna.js?v=1"></script>
+<script src="js/x27-mitra.js?v=2"></script>
+<script src="js/x28-cortejo.js?v=2"></script>
+<script src="js/x29-bordo.js?v=2"></script>
+<script src="js/x30-tributo.js?v=3"></script>
+<script src="js/x-sons-campanha.js"></script>
+<script>
+// Sem placa de vídeo ou sem a biblioteca, a página explica em vez de ficar preta.
+(function () {
+  function avisa(e) {
+    if (window.console) console.error(e);
+    var d = document.getElementById('telas'); d.innerHTML = '<div class="carga"><div><h2>Bonfire Nexus</h2><p>Este jogo precisa de WebGL 2 e da internet para carregar a biblioteca 3D. Abra em um computador com Chrome, Edge ou Firefox atualizado.<br><br>This game needs WebGL 2 and a connection to load its 3D library. Open it on a computer with an up-to-date Chrome, Edge or Firefox.</p></div></div>';
+  }
+  try { window.jogo = new BT.Jogo(); window.jogo.abre().catch(avisa); } catch (e) { avisa(e); }
+})();
+</script>
+</body>
+</html>
